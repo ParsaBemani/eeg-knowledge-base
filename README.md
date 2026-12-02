@@ -11,10 +11,10 @@ The content is being built up paper by paper. These counts are updated from the 
 <!-- counts:start (filled in automatically by .github/scripts/refresh-data.js) -->
 | Part | Count |
 | --- | --- |
-| Source papers | 9 |
-| EEG signals | 18 (16 ERPs, 2 brain rhythms) |
-| Topics | 11, in 8 areas |
-| Links between a topic and a signal | 36 |
+| Source papers | 24 |
+| EEG signals | 20 (18 ERPs, 2 brain rhythms) |
+| Topics | 12, in 8 areas |
+| Links between a topic and a signal | 54 |
 | Design and reporting guidance items | 13 |
 <!-- counts:end -->
 
@@ -37,11 +37,26 @@ Electrode sites worked out from a region name in a paper are marked "inferred". 
 <!-- sources:start (filled in automatically by .github/scripts/refresh-data.js) -->
 - Aguiar, P. V., Williams, M. R., & Paul, B. T. (2025). Visual cortical responses in age-related hearing loss show evidence for compensatory neuroplasticity. GeroScience, 48(5), 6739–6756. https://doi.org/10.1007/s11357-025-02013-w
 - Bakhos, D., Galvin, J., Roux, S., Lescanne, E., & Bruneau, N. (2018). Cortical Processing of Vocal and Nonvocal Sounds in Cochlear-Implanted Children: An Electrophysiological Study. Ear & Hearing, 39(1), 150–160. https://doi.org/10.1097/AUD.0000000000000475
+- Baumer, F. M., Pfeifer, K., Fogarty, A., Pena-Solorzano, D., Rolle, C. E., Wallace, J. L., Rotenberg, A., & Fisher, R. S. (2020). Cortical Excitability, Synaptic Plasticity, and Cognition in Benign Epilepsy With Centrotemporal Spikes: A Pilot TMS-EMG-EEG Study. Journal of Clinical Neurophysiology, 37(2), 170–180. https://doi.org/10.1097/WNP.0000000000000662
 - Campbell, J., & Sharma, A. (2016). Visual Cross-Modal Re-Organization in Children with Cochlear Implants. PLOS ONE, 11(1), e0147793. https://doi.org/10.1371/journal.pone.0147793
 - Cheng, X., Zhong, J., Zhang, J., Cui, C., Jiang, L., Liu, Y.-W., Chen, Y., Cao, Q., Wang, D., Cheng, G., Zong, Y., Shen, M., Xu, C., Lv, J., Wang, H., Zhang, L., Zhu, B., Tang, H., Wang, J., … Shu, Y. (2025). Gene Therapy vs Cochlear Implantation in Restoring Hearing Function and Speech Perception for Individuals With Congenital Deafness. JAMA Neurology, 82(9), 941. https://doi.org/10.1001/jamaneurol.2025.2053
 - Chow, R., Baker, S., Mo, S., Bugos, J. A., Alain, C., & Rosenbaum, R. S. (2025). Mismatch negativity predicts age-related declines in memory precision. Neurobiology of Aging, 147, 32–48. https://doi.org/10.1016/j.neurobiolaging.2024.11.012
+- Deroche, M. L. D., Wolfe, J., Neumann, S., Manning, J., Hanna, L., Towler, W., Wilson, C., Bien, A. G., Miller, S., Schafer, E., Gemignani, J., Alemi, R., Muthuraman, M., Koirala, N., & Gracco, V. L. (2024). Cross-modal plasticity in children with cochlear implant: converging evidence from EEG and functional near-infrared spectroscopy. Brain Communications, 6(3), fcae175. https://doi.org/10.1093/braincomms/fcae175
+- Di Russo, F., Martínez, A., Sereno, M. I., Pitzalis, S., & Hillyard, S. A. (2001). Cortical sources of the early components of the visual evoked potential. Human Brain Mapping, 15(2), 95–111. https://doi.org/10.1002/hbm.10010
+- Folstein, J. R., & Van Petten, C. (2007). Influence of cognitive control and mismatch on the N2 component of the ERP: A review. Psychophysiology, 45(1), 152–170. https://doi.org/10.1111/j.1469-8986.2007.00602.x
 - Freigang, C., Rübsamen, R., & Richter, N. (2014). Pre-attentive cortical processing of behaviorally perceptible spatial changes in older adults—a mismatch negativity study. Frontiers in Neuroscience, 8, 146. https://doi.org/10.3389/fnins.2014.00146
+- Garrido, M. I., Kilner, J. M., Stephan, K. E., & Friston, K. J. (2009). The mismatch negativity: A review of underlying mechanisms. Clinical Neurophysiology, 120(3), 453–463. https://doi.org/10.1016/j.clinph.2008.11.029
+- Hillyard, S. A., Vogel, E. K., & Luck, S. J. (1998). Sensory gain control (amplification) as a mechanism of selective attention: electrophysiological and neuroimaging evidence. Philosophical Transactions of the Royal Society of London. Series B: Biological Sciences, 353(1373), 1257–1270. https://doi.org/10.1098/rstb.1998.0281
 - Kappenman, E. S., Farrens, J. L., Zhang, W., Stewart, A. X., & Luck, S. J. (2021). ERP CORE: An open resource for human event-related potential research. NeuroImage, 225, 117465. https://doi.org/10.1016/j.neuroimage.2020.117465 Tasks, scripts and data: https://doi.org/10.18115/D5JW4R. Places in the paper are given as sections and tables, which are the same in the published article and the free author manuscript. The recommended settings were validated in neurotypical young adults and may need adjusting for other groups (Sec. 4).
+- Kiss, M., Van Velzen, J., & Eimer, M. (2007). The N2pc component and its links to attention shifts and spatially selective visual processing. Psychophysiology, 45(2), 240–249. https://doi.org/10.1111/j.1469-8986.2007.00611.x
+- Klimesch, W. (2012). Alpha-band oscillations, attention, and controlled access to stored information. Trends in Cognitive Sciences, 16(12), 606–617. https://doi.org/10.1016/j.tics.2012.10.007
+- Kutas, M., & Federmeier, K. D. (2011). Thirty Years and Counting: Finding Meaning in the N400 Component of the Event-Related Brain Potential (ERP). Annual Review of Psychology, 62(1), 621–647. https://doi.org/10.1146/annurev.psych.093008.131123
+- Luria, R., Balaban, H., Awh, E., & Vogel, E. K. (2016). The contralateral delay activity as a neural measure of visual working memory. Neuroscience & Biobehavioral Reviews, 62, 100–108. https://doi.org/10.1016/j.neubiorev.2016.01.003
+- Matusz, P. J., Key, A. P., Gogliotti, S., Pearson, J., Auld, M. L., Murray, M. M., & Maitre, N. L. (2018). Somatosensory Plasticity in Pediatric Cerebral Palsy following Constraint-Induced Movement Therapy. Neural Plasticity, 2018, 1891978. https://doi.org/10.1155/2018/1891978
+- Olvet, D. M., & Hajcak, G. (2008). The error-related negativity (ERN) and psychopathology: Toward an endophenotype. Clinical Psychology Review, 28(8), 1343–1354. https://doi.org/10.1016/j.cpr.2008.07.003
+- Polich, J. (2007). Updating P300: An integrative theory of P3a and P3b. Clinical Neurophysiology, 118(10), 2128–2148. https://doi.org/10.1016/j.clinph.2007.04.019
+- Polonenko, M. J., Papsin, B. C., & Gordon, K. A. (2019). Cortical plasticity with bimodal hearing in children with asymmetric hearing loss. Hearing Research, 372, 88–98. https://doi.org/10.1016/j.heares.2018.02.003
+- Sharma, A., Nash, A. A., & Dorman, M. (2009). Cortical development, plasticity and re-organization in children with cochlear implants. Journal of Communication Disorders, 42(4), 272–279. https://doi.org/10.1016/j.jcomdis.2009.03.003
 - Spironelli, C., & Borella, E. (2021). Working Memory Training and Cortical Arousal in Healthy Older Adults: A Resting-State EEG Pilot Study. Frontiers in Aging Neuroscience, 13, 718965. https://doi.org/10.3389/fnagi.2021.718965
 - Woodman, G. F. (2010). A brief introduction to the use of event-related potentials in studies of perception and attention. Attention, Perception, & Psychophysics, 72(8), 2031–2046. https://doi.org/10.3758/APP.72.8.2031
 <!-- sources:end -->
