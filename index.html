@@ -1119,6 +1119,19 @@ const SITES_EXT = Object.assign({
 }, SITES);
 /* The most fixed positions one signal can have, here and on the server. */
 const MAX_SITES = 64;
+/* The montages the contribution form offers: standard caps whose electrodes are clicked on the head. The 32-electrode
+   montage is the 10–20 cap above; the 64-electrode montage is BioSemi's 10–10 cap. Both save their electrodes by
+   name. r is the radius of a position on the drawing and fs the size of its name. */
+const MONTAGES = {
+  m32: {n: 32, sys: '10–20 system', names: Object.keys(SITES), r: 9.5, fs: 7},
+  m64: {n: 64, sys: '10–10 system', r: 8.6, fs: 5.6, names: ['Fp1', 'AF7', 'AF3', 'F1', 'F3', 'F5', 'F7', 'FT7', 'FC5', 'FC3', 'FC1', 'C1', 'C3', 'C5', 'T7', 'TP7',
+    'CP5', 'CP3', 'CP1', 'P1', 'P3', 'P5', 'P7', 'P9', 'PO7', 'PO3', 'O1', 'Iz', 'Oz', 'POz', 'Pz', 'CPz', 'Fpz', 'Fp2', 'AF8', 'AF4', 'AFz', 'Fz', 'F2', 'F4', 'F6',
+    'F8', 'FT8', 'FC6', 'FC4', 'FC2', 'FCz', 'Cz', 'C2', 'C4', 'C6', 'T8', 'TP8', 'CP6', 'CP4', 'CP2', 'P2', 'P4', 'P6', 'P8', 'P10', 'PO8', 'PO4', 'O2']}
+};
+Object.keys(MONTAGES).forEach(k => { const mt = MONTAGES[k]; mt.key = k; mt.label = mt.n + ' Electrodes'; mt.set = new Set(mt.names); mt.pos = n => SITES_EXT[n]; });
+const montOf = c => MONTAGES[c.mode] || null;
+/* The montage a set of saved electrode names fits: the smallest that has them all, or none. */
+const montFor = sites => sites.length ? Object.keys(MONTAGES).map(k => MONTAGES[k]).find(mt => sites.every(n => mt.set.has(n))) || null : MONTAGES.m32;
 const SITE_ALIAS = {T3: 'T7', T4: 'T8', T5: 'P7', T6: 'P8'};
 /* Head-map coordinates: Cz is (0, 0), x grows toward the right ear and y toward the nose, and the ring through Fpz, T8,
    Oz and T7 (92 units on the drawing) has radius 1. A direction in 3D maps onto it by its angle from the top of the
@@ -2425,6 +2438,8 @@ function siteInfo(name) {
   if (a[0] === 'M' || a[0] === 'A') {
     return {name: name, region: a[1] + ', ' + side, desc: (a[0] === 'M' ? 'The bony bump behind the ' + side + ' ear' : 'The ' + side + ' earlobe') + '. Usually a reference electrode, not over the brain.'};
   }
+  // Iz is a recording electrode in the 10–10 system (on the 64-electrode cap, for example), over the inion.
+  if (name === 'Iz') return {name: name, region: 'Inion, midline', desc: 'Over the inion, the bump at the back of the skull, on the centre line. Over the occipital lobe.'};
   if (a[0] === 'N' || a[0] === 'I') return {name: name, region: a[1] + ', midline', desc: a[2].charAt(0).toUpperCase() + a[2].slice(1) + '. A landmark for measuring the head.'};
   const where = suf === 'z' ? 'on the centre line' : n <= 2 ? 'just ' + side + ' of the centre line' : n >= 7 ? 'far to the ' + side : 'on the ' + side + ' side';
   const pos = a[2].charAt(0).toUpperCase() + a[2].slice(1);
@@ -2445,13 +2460,8 @@ function placerSVG(k) {
   let s = '<svg class="pl-head" id="f-head-' + k + '" viewBox="-128 -136 256 264" role="group" aria-label="Head seen from above, nose at the top. Click a position to add or remove an electrode.">' +
     '<ellipse class="ear" cx="-103" cy="0" rx="8" ry="19"/><ellipse class="ear" cx="103" cy="0" rx="8" ry="19"/><path class="nose" d="M-13 -99 L0 -117 L13 -99 Z"/><circle class="hd" cx="0" cy="0" r="100"/>' +
     '<text class="orient" x="0" y="-122" text-anchor="middle">nose</text><text class="orient" x="-120" y="-30" text-anchor="middle">L</text><text class="orient" x="120" y="-30" text-anchor="middle">R</text>';
-  // Fixed positions, the 32-electrode cap: click one to add or remove it.
+  // The chosen montage's positions (drawn by montageLayer): click one to add or remove it.
   s += '<g class="pl-fixed">';
-  Object.keys(SITES).forEach(n => {
-    const p = SITES[n], info = siteInfo(n);
-    s += '<g class="ps" data-site="' + n + '" data-act="pl-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(n + ': ' + info.region) + '">' +
-      '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="9.5"/><text x="' + p[0] + '" y="' + (-p[1] + 2.5) + '">' + n + '</text></g>';
-  });
   // Free placement: the area electrodes can go, faint standard 10–10 positions to steer by, the signal's usual
   // electrodes, the electrodes placed so far, and a crosshair where a dragged electrode would land.
   s += '</g><g class="pl-free"><circle class="fp-hit" cx="0" cy="0" r="' + (LIM * RING).toFixed(1) + '"/><g class="fp-guides" aria-hidden="true">';
@@ -2463,6 +2473,18 @@ function placerSVG(k) {
   s += '</g><g class="fp-usual" aria-hidden="true"></g><g class="fp-pts"></g>' +
     '<g class="pl-cross" aria-hidden="true" style="display:none"><line x1="-13" y1="0" x2="13" y2="0"/><line x1="0" y1="-13" x2="0" y2="13"/><circle r="7.5"/></g></g>';
   return s + '</svg>';
+}
+/* The positions of a montage on the placer's head, each a button that adds or removes it. Drawn when the montage is
+   chosen, so a form only draws the montages it uses. */
+function montageLayer(c) {
+  const mt = montOf(c), svg = cfEl(c, 'head'), g = svg && svg.querySelector('.pl-fixed');
+  if (!mt || !g || g.getAttribute('data-m') === mt.key) return;
+  g.setAttribute('data-m', mt.key);
+  g.innerHTML = mt.names.map(n => {
+    const p = mt.pos(n), info = siteInfo(n);
+    return '<g class="ps" data-site="' + n + '" data-act="pl-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(n + ': ' + info.region) + '">' +
+      '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="' + mt.r + '"/><text x="' + p[0] + '" y="' + (-p[1] + mt.fs * 0.36).toFixed(1) + '" style="font-size:' + mt.fs + 'px">' + n + '</text></g>';
+  }).join('');
 }
 /* Optional: electrodes by name, by head-map position, or by 3D position (for example from a cap's electrode file). */
 function addFormHTML(k) {
@@ -2506,8 +2528,8 @@ function sigCardHTML(k) {
           '<div class="pl-modes" role="group" aria-label="How to mark the electrodes">' +
             '<div class="pl-mode"><button type="button" data-act="pl-mode" data-mode="free" aria-pressed="false">Free placement</button></div>' +
             '<div class="pl-mont"><span class="pl-mont-l" id="' + id('mont-l') + '">Montages</span><div class="pl-mode" role="group" aria-labelledby="' + id('mont-l') + '">' +
-              '<button type="button" data-act="pl-mode" data-mode="fixed" aria-pressed="true">32 Electrodes</button></div></div></div></div>' +
-          '<p class="small muted pl-mode-note" id="' + id('mode-note') + '" hidden>Drag electrodes anywhere on the head: for caps with other layouts (64 channels, for example) or spots between positions, such as between O1 and PO3. ' +
+              Object.keys(MONTAGES).map(key => '<button type="button" data-act="pl-mode" data-mode="' + key + '" aria-pressed="' + String(key === 'm32') + '" title="' + esc(MONTAGES[key].n + ' electrodes, ' + MONTAGES[key].sys) + '">' + MONTAGES[key].label + '</button>').join('') + '</div></div></div></div>' +
+          '<p class="small muted pl-mode-note" id="' + id('mode-note') + '" hidden>Drag electrodes anywhere on the head: for caps that are not among the montages, or spots between positions, such as between O1 and PO3. ' +
             'The faint dots are the standard 10–10 positions, for reference; an electrode let go right next to one snaps to it.</p>' +
           '<div class="placer"><div class="placer-fig">' + placerSVG(k) +
             '<label class="pl-guides" id="' + id('guides-l') + '" hidden><input type="checkbox" id="' + id('guides') + '" data-cf="guides" checked> Show the standard positions</label></div>' +
@@ -2545,6 +2567,7 @@ function sigCardHTML(k) {
 function renderPlacer(c) {
   const svg = cfEl(c, 'head'), list = cfEl(c, 'pl-list');
   if (!svg || !list) return;
+  montageLayer(c);
   const free = c.mode === 'free', root = cfRoot(c);
   svg.classList.toggle('free', free);
   svg.setAttribute('aria-label', 'Head seen from above, nose at the top. ' + (free ? 'Click or drag anywhere on the head to place an electrode, and drag an electrode to move it.' : 'Click a position to add or remove an electrode.'));
@@ -2675,23 +2698,29 @@ function plCross(c, p) {
 /* Switching between fixed positions and free placement keeps the electrodes: fixed positions become points, and
    points move to the nearest fixed position (the form says which ones moved). */
 function setMode(c, mode) {
-  if (c.mode === mode || (mode !== 'free' && mode !== 'fixed')) return;
+  const mt = MONTAGES[mode];
+  if (c.mode === mode || (mode !== 'free' && !mt)) return;
   if (mode === 'free') {
     // A name with no position on the head (other than an old name such as T3, which is T7) is left out, with a note.
     const lost = c.sites.filter(n => !posName(n));
     c.points = uniq(c.sites.map(posName).filter(Boolean)).map(n => Object.assign(siteMap(n), {label: '', auto: true}));
     if (lost.length) toast(andList(lost) + (lost.length > 1 ? ' have' : ' has') + ' no position on the head, so ' + (lost.length > 1 ? 'they were' : 'it was') + ' left out.');
   } else {
+    // An electrode sitting on a position the new montage has keeps its name; the others move to the montage's
+    // nearest position on the same side. Names with no position on the head stay in the list where they were.
+    const from = c.mode === 'free' ? c.points.map(p => ({p: p, l: pointLabel(p)}))
+      : c.sites.map(n => posName(n) ? {p: Object.assign(siteMap(posName(n)), {label: n, auto: false}), l: n} : {l: n});
+    const sits = (o, n) => Math.hypot(o.p.x - siteMap(n).x, o.p.y - siteMap(n).y) < SNAP;
     const out = [], moved = [], refs = [];
-    c.points.forEach(p => {
-      const l = pointLabel(p);
-      if (isRefPt(p, l)) { refs.push(isRefSite(l) ? l : nearestName(p)); return; }
-      const n = nearestOf(Object.keys(SITES), p, null, l);
+    from.forEach(o => {
+      if (!o.p) { if (!out.includes(o.l)) out.push(o.l); return; }
+      if (isRefPt(o.p, o.l) && !mt.set.has(o.l)) { refs.push(isRefSite(o.l) ? o.l : nearestName(o.p)); return; }
+      const n = mt.set.has(o.l) && sits(o, o.l) ? o.l : nearestOf(mt.names, o.p, null, o.l);
       if (!out.includes(n)) out.push(n);
-      if (l !== n) moved.push(l + ' → ' + n);
+      if (o.l !== n) moved.push(o.l + ' → ' + n);
     });
     c.sites = out.slice(0, MAX_SITES);
-    const note = montageMoves(moved, c.points.length - refs.length - out.length, refs, 'the montage');
+    const note = montageMoves(moved, from.length - refs.length - out.length, refs, 'the ' + mt.n + '-electrode montage');
     if (note) toast(note);
   }
   c.mode = mode; c.sel = -1; c.hover = null;
@@ -2744,7 +2773,8 @@ function addBy3d(c) {
   addAt(c, p, ['pa-3x', 'pa-3y', 'pa-3z']);
 }
 function togglePl(c, site) {
-  if (!SITES[site]) return;
+  const mt = montOf(c);
+  if (!mt || !mt.set.has(site)) return;
   const i = c.sites.indexOf(site);
   if (i >= 0) c.sites.splice(i, 1); else if (c.sites.length < MAX_SITES) c.sites.push(site);
   renderPlacer(c);
@@ -2755,8 +2785,9 @@ function plNearest(c, cx, cy) {
   const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
   const p = pt.matrixTransform(m.inverse());
   CF.last = p;
-  let best = null, bd = 18;
-  Object.keys(SITES).forEach(n => { const d = Math.hypot(p.x - SITES[n][0], p.y + SITES[n][1]); if (d < bd) { bd = d; best = n; } });
+  const mt = montOf(c);
+  let best = null, bd = mt ? mt.r * 1.8 : 0;
+  if (mt) mt.names.forEach(n => { const q = mt.pos(n), d = Math.hypot(p.x - q[0], p.y + q[1]); if (d < bd) { bd = d; best = n; } });
   return best;
 }
 function plPointerDown(ev) {
@@ -2847,7 +2878,8 @@ function plPointerUp() {
   if (d.target) {
     if (d.from) {
       const i = c.sites.indexOf(d.from);
-      if (c.sites.includes(d.target)) c.sites.splice(i, 1); else c.sites[i] = d.target;
+      // Let go on its own position: nothing changes. On another electrode: the two become one.
+      if (d.target === d.from) { /* back where it was */ } else if (c.sites.includes(d.target)) c.sites.splice(i, 1); else c.sites[i] = d.target;
     } else if (!c.sites.includes(d.target) && c.sites.length < MAX_SITES) c.sites.push(d.target);
   } else if (d.from && (!CF.last || Math.hypot(CF.last.x, CF.last.y) > 100)) {
     c.sites = c.sites.filter(s => s !== d.from);
@@ -2873,12 +2905,13 @@ function plVisibility(c) {
   }
   const sel = cfVal(c, 'measure'), isNew = sel === '__new';
   const m = sel && !isNew ? model().mById.get(sel) : null;
-  const usual = m ? sitesOf(m).filter(x => SITES[x]) : [], names = m ? elecNames(m) : [];
-  // Usual electrodes the 32 fixed positions cannot show: other named positions, and electrodes placed freely.
-  const offNamed = m ? sitesOf(m).filter(x => SITES_EXT[x] && !SITES[x]).length : 0, offPts = m ? pointsOf(m).length : 0;
-  const offCap = !offNamed && !offPts ? '' : ' ' + (usual.length ? 'Some of them' : 'They') + ' ' +
-    (offNamed ? (offPts ? 'were placed freely or are not' : 'are not') + ' in the 32-electrode montage' : 'were placed freely') +
-    ', so switch to Free placement to see ' + (usual.length ? 'all of them' : 'them') + ' on the head.';
+  const mt = montOf(c), usual = m && mt ? sitesOf(m).filter(x => mt.set.has(x)) : [], names = m ? elecNames(m) : [];
+  // Usual electrodes the chosen montage cannot show: other named positions, and electrodes placed freely.
+  const offNamed = m && mt ? sitesOf(m).filter(x => SITES_EXT[x] && !usual.includes(x)).length : 0, offPts = m ? pointsOf(m).length : 0;
+  const fits = m && !offPts && offNamed ? montFor(sitesOf(m).filter(x => SITES_EXT[x])) : null;
+  const offCap = !mt || (!offNamed && !offPts) ? '' : ' ' + (usual.length ? 'Some of them' : 'They') + ' ' +
+    (offNamed ? (offPts ? 'were placed freely or are not' : 'are not') + ' in the ' + mt.n + '-electrode montage' : 'were placed freely') +
+    ', so switch to ' + (fits ? 'the ' + fits.label + ' montage' : 'Free placement') + ' to see ' + (usual.length ? 'all of them' : 'them') + ' on the head.';
   const usualPts = m ? sitesOf(m).filter(x => SITES_EXT[x]).map(siteMap).concat(pointsOf(m)) : [];
   const sk = isNew ? cfVal(c, 'm-signal') : m ? sigOf(m) : '';
   const bandOn = sk === 'freq' || sk === 'phase', mb = m ? bandsOf(m)[0] : null;
@@ -2892,12 +2925,13 @@ function plVisibility(c) {
     : isNew ? 'Show where the paper records this signal' + (bandOn ? ' and the frequency range it uses' : '') + '. Optional.'
     : names.length ? ((c.mode === 'free' ? usualPts.length : usual.length) ? 'Dashed circles show where this signal is usually recorded (' + names.join(', ') + ').' : 'This signal is usually recorded at ' + names.join(', ') + '.') +
       ' Mark the electrodes this paper used; they are saved with your link. Optional.' +
-      (c.mode === 'fixed' ? offCap : '')
+      offCap
     : 'This signal has no electrodes on the site yet. If the paper gives them, mark them here; they are added to the signal when your suggestion is accepted.';
 }
 /* The signal's usual electrodes, drawn as dashed circles: fixed positions, and every position in free placement. */
 function setUsual(c, list, pts) {
   c.usual = list; c.usualPts = pts || [];
+  montageLayer(c);
   const svg = cfEl(c, 'head');
   $$('.ps', svg).forEach(g => g.classList.toggle('usual', list.includes(g.getAttribute('data-site'))));
   const u = svg && svg.querySelector('.fp-usual');
@@ -2945,7 +2979,7 @@ function cfAdd(copyFrom) {
   const main = $('#sig-main');
   if (!main) return null;
   // A new card starts in the placement mode of the card before it: a paper usually uses one cap for all its signals.
-  const c = {k: ++CF.seq, mode: copyFrom && copyFrom.mode === 'free' ? 'free' : 'fixed', sites: [], points: [], sel: -1, usual: [], usualPts: [], hover: null};
+  const c = {k: ++CF.seq, mode: copyFrom && (copyFrom.mode === 'free' || MONTAGES[copyFrom.mode]) ? copyFrom.mode : 'm32', sites: [], points: [], sel: -1, usual: [], usualPts: [], hover: null};
   CF.cards.push(c);
   main.insertAdjacentHTML('beforeend', sigCardHTML(c.k));
   fillMeasureSelect(c);
@@ -3240,10 +3274,11 @@ function startEdit(entryId, measureId) {
   cfEl(c, 'band-lo').value = b0 ? b0.lo : ''; cfEl(c, 'band-hi').value = b0 ? b0.hi : ''; cfEl(c, 'band-label').value = b0 ? b0.label : '';
   c.sites = b.sites.slice(); c.hover = null;
   // A signal whose electrodes were placed freely opens in free placement, with each label kept unless it only said where the electrode sits.
-  // So does one with named electrodes outside the 32 fixed positions (PO7, for example), each placed where its name says,
-  // unless it also has a name with no position on the head, which only the fixed positions' list can keep.
-  const offCap = b.sites.some(n => !SITES[n]) && b.sites.every(n => SITES_EXT[n]);
-  c.mode = E.mode0 = (b.points.length && !b.sites.length) || offCap ? 'free' : 'fixed';
+  // Named electrodes open in the smallest montage that has them all; with names no montage has, in free placement, each
+  // placed where its name says, unless there is also a name with no position on the head, which only a montage's list keeps.
+  const known = b.sites.every(n => SITES_EXT[n]);
+  const fit = montFor(b.sites) || (known ? null : montFor(b.sites.filter(n => SITES_EXT[n])) || MONTAGES.m32), offCap = !fit;
+  c.mode = E.mode0 = (b.points.length && !b.sites.length) || offCap ? 'free' : fit.key;
   c.points = offCap && !b.points.length ? b.sites.filter(n => SITES_EXT[n]).map(n => Object.assign(siteMap(n), {label: '', auto: true}))
     : b.points.map(p => Object.assign({}, p, {auto: !p.label || p.label === nearSite(p) || genLabel(p.label), follow: followsName(p)}));
   renderPlacer(c); renderBandPreview(c);
@@ -4908,7 +4943,7 @@ const TRACKS = {
         text: 'Not in the list? Choose “+ New signal…” at the bottom and type its name.', done: () => !!cfVal(cf0(), 'measure')},
       {route: 'contribute', target: () => cfEl(cf0(), 'sites-part'), place: SIDE, task: 'Click where the paper put the electrodes', skip: 'The paper doesn’t say',
         text: () => (cf0() && (cf0().mode === 'free' ? cf0().usualPts.length : cf0().usual.length) ? 'Dashed circles show where this signal is usually recorded. ' : '') + 'Click the head where the paper put the electrodes, and drag one to move it. ' +
-          'For a cap with other positions, or a spot between two, switch to Free placement.',
+          'Pick the paper’s cap under Montages (32 or 64 electrodes). For any other cap, or a spot between two positions, use Free placement.',
         done: () => !!cf0() && (cf0().sites.length > 0 || cf0().points.length > 0)},
       {route: 'contribute', target: () => cfEl(cf0(), 'claim'), place: ['bottom', 'top'], task: 'Write what the paper found',
         text: 'One or two short sentences, in your own words. Add the page above it too, if you can check it.', done: () => cfVal(cf0(), 'claim').length >= 15 && typedPause(2500)},
