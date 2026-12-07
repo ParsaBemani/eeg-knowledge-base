@@ -1758,7 +1758,7 @@ function entryCard(e, M, opts) {
   else src = '<span class="muted">No source recorded.</span>';
   return '<article class="entry"><div class="en-top">' + head.join(' ') + '</div>' +
     (e.claim ? '<p class="en-claim">' + esc(e.claim) + '</p>' : '') +
-    '<dl class="en-kv">' + row('Aspect', e.aspect) + row('Paradigm', e.paradigm) + row('Population', e.population) + row('Behavioural outcome', e.behaviour) + row('Specification used', e.specUsed) + '</dl>' +
+    '<dl class="en-kv">' + row('Aspect', e.aspect) + row('Paradigm', e.paradigm) + row('Population', e.population) + row('Sample details', e.sampleNotes) + row('Behavioural outcome', e.behaviour) + row('Specification used', e.specUsed) + '</dl>' +
     '<div class="en-src"><span class="eyebrow">Source</span>' + src + '</div>' +
     (e.cites ? '<p class="en-cites">Primary work cited by the source: ' + esc(e.cites) + '</p>' : '') +
     (canSuggestEdit() || isSbAdmin() ? '<div class="en-admin">' + (canSuggestEdit() ? '<button class="btn sm ghost" data-act="edit-entry" data-id="' + esc(e.id) + '">' + (isSbAdmin() ? 'Edit this link' : 'Suggest an edit') + '</button>' : '') + (isSbAdmin() ? delBtn('entries', e.id, 'Delete this link') : '') + '</div>' : '') + '</article>';
@@ -2608,6 +2608,7 @@ function sigCardHTML(k) {
         '<div class="frow">' + fld('ctype', 'Claim type<span class="req">required</span>', '<select id="' + id('ctype') + '" data-cf="ctype">' + opts(CLAIM, 'Choose how firmly…') + '</select>') +
           fld('evid', 'Kind of evidence', '<select id="' + id('evid') + '" data-cf="evid">' + opts(EVID) + '</select>') + '</div>' +
         '<div class="frow">' + fld('paradigm', 'Paradigm or task', inp('paradigm', 200)) + fld('pop', 'Population', inp('pop', 200)) + '</div>' +
+        fld('sample', 'Important details about the sample<span class="req">optional</span>', area('sample', 2, 'e.g. 24 healthy adults aged 18–30 (12 women), right-handed; anyone on psychiatric medication excluded.').replace('<textarea', '<textarea maxlength="1000"')) +
         '<div class="frow">' + fld('beh', 'Behavioural outcome', inp('beh', 200)) + fld('cites', 'Primary studies the source cites', inp('cites', 300)) + '</div>' +
         '<details class="gnotes" id="' + id('guide') + '"><summary>Add to the measurement guide (optional)</summary><div class="gn-body">' +
           '<p class="small muted">Does the paper explain how to record or measure this signal? Add it here, one point per line. Each point is cited to the paper and page(s).</p>' +
@@ -3054,7 +3055,7 @@ function cfAdd(copyFrom) {
   CF.cards.push(c);
   main.insertAdjacentHTML('beforeend', sigCardHTML(c.k));
   fillMeasureSelect(c);
-  if (copyFrom) ['evid', 'paradigm', 'pop'].forEach(n => { const v = cfVal(copyFrom, n); if (v) cfEl(c, n).value = v; });
+  if (copyFrom) ['evid', 'paradigm', 'pop', 'sample'].forEach(n => { const v = cfVal(copyFrom, n); if (v) cfEl(c, n).value = v; });
   if (CF.locked) $$('input, select, textarea, button', cfRoot(c)).forEach(x => { x.disabled = true; });
   renderPlacer(c); renderBandPreview(c); plVisibility(c);
   return c;
@@ -3073,7 +3074,7 @@ function addSigCard() {
   CF.open = c.k;
   cfLayout(); dupCheck(); updateSubmitLabel();
   try { cfRoot(c).scrollIntoView({block: 'nearest', behavior: 'smooth'}); cfEl(c, 'measure').focus({preventScroll: true}); } catch (e) {}
-  toast('Signal ' + CF.cards.length + ' added' + (prev && (cfVal(prev, 'paradigm') || cfVal(prev, 'pop')) ? '. Its task and population were copied from the signal before it.' : ''));
+  toast('Signal ' + CF.cards.length + ' added' + (prev && (cfVal(prev, 'paradigm') || cfVal(prev, 'pop') || cfVal(prev, 'sample')) ? '. Its task, population and sample details were copied from the signal before it.' : ''));
 }
 function removeSigCard(c) {
   if (!c || CF.cards.length < 2) return;
@@ -3253,10 +3254,10 @@ function dupCheck() {
 const EDIT_FIELDS = [
   ['constructId', 'Topic'], ['aspect', 'Subsection'], ['measureId', 'EEG signal'], ['sourceId', 'Paper'],
   ['claim', 'What the paper says', 'claim'], ['pages', 'Page(s)', 'pages'], ['claimType', 'Link strength', 'ctype'], ['evidence', 'Kind of evidence', 'evid'],
-  ['paradigm', 'Task', 'paradigm'], ['population', 'Population', 'pop'], ['behaviour', 'Behavioural outcome', 'beh'], ['cites', 'Original studies cited', 'cites'],
+  ['paradigm', 'Task', 'paradigm'], ['population', 'Population', 'pop'], ['sampleNotes', 'Sample details', 'sample'], ['behaviour', 'Behavioural outcome', 'beh'], ['cites', 'Original studies cited', 'cites'],
   ['sites', 'Electrodes'], ['points', 'Electrodes placed by position'], ['sitesNote', 'Location in the paper\'s words', 'sites-note'], ['bands', 'Frequency range']
 ];
-const ENTRY_KEYS = ['claim', 'pages', 'claimType', 'evidence', 'paradigm', 'population', 'behaviour', 'cites'];
+const ENTRY_KEYS = ['claim', 'pages', 'claimType', 'evidence', 'paradigm', 'population', 'sampleNotes', 'behaviour', 'cites'];
 const LINK_KEYS = ['constructId', 'measureId', 'sourceId'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function editVal(k, v) {
@@ -3774,11 +3775,11 @@ function subHTML(s, M) {
       act += '<div class="btns"><button class="btn sm" data-act="accept-batch" data-batch="' + esc(s.batchId) + '">Accept all ' + pendSib.length + ' waiting links from this paper</button></div>';
     return '<article class="qitem' + (st !== 'pending' ? ' done' : '') + '"><div class="en-top"><span class="st ' + (st === 'rejected' ? 'declined' : st) + '">' + st + '</span><b>' + esc(mName.replace('New measure:', 'New signal:')) + '</b><span aria-hidden="true">→</span><b>' + esc(cName.replace('New construct:', 'New topic:')) + '</b>' + claimChip(s.claimType) +
       (sib.length > 1 ? '<span class="chip" title="Sent together from one paper">Link ' + (sib.indexOf(s) + 1) + ' of ' + sib.length + ' from one paper</span>' : '') + '</div>' +
-      '<dl class="en-kv">' + row('Claim', s.claim) + row('Paper', src ? src.short : (s.reference && s.reference.cite)) + row('Pages', s.pages) + row('Electrodes', placeText(s).sites) + row('Electrode check', placeCheckText(s)) + row('Frequency range', placeText(s).band) + row('Population', s.population) + row('Primary studies', s.cites) + guideNotesHTML(s.guide) + row('Reason', s.reviewNote) + '</dl>' + (st === 'pending' ? dupHintsHTML(s.dupHints) : '') +
+      '<dl class="en-kv">' + row('Claim', s.claim) + row('Paper', src ? src.short : (s.reference && s.reference.cite)) + row('Pages', s.pages) + row('Electrodes', placeText(s).sites) + row('Electrode check', placeCheckText(s)) + row('Frequency range', placeText(s).band) + row('Population', s.population) + row('Sample details', s.sampleNotes) + row('Primary studies', s.cites) + guideNotesHTML(s.guide) + row('Reason', s.reviewNote) + '</dl>' + (st === 'pending' ? dupHintsHTML(s.dupHints) : '') +
       '<span class="qmeta">' + (s.submitterEmail ? 'From ' + esc(s.submitterEmail) + ' · ' : '') + esc(fmtDate(s.submittedAt)) + (s.reviewerEmail ? ' · reviewed by ' + esc(s.reviewerEmail) : '') + '</span>' + act + '</article>';
   }
   return '<article class="qitem' + (st !== 'pending' ? ' done' : '') + '"><div class="en-top"><span class="st ' + st + '">' + st + '</span><b>' + esc(mName) + '</b><span aria-hidden="true">→</span><b>' + esc(cName) + '</b>' + claimChip(s.claimType) + '</div>' +
-    '<dl class="en-kv">' + row('Claim', s.claim) + row('Source', src ? src.short : (s.reference && s.reference.cite)) + row('Pages', s.pages) + row('Electrodes', placeText(s).sites) + row('Electrode check', placeCheckText(s)) + row('Frequency range', placeText(s).band) + row('Paradigm', s.paradigm) + row('Population', s.population) + row('Behavioural outcome', s.behaviour) + row('Primary studies', s.cites) + row('Decline reason', s.reviewNote) + '</dl>' +
+    '<dl class="en-kv">' + row('Claim', s.claim) + row('Source', src ? src.short : (s.reference && s.reference.cite)) + row('Pages', s.pages) + row('Electrodes', placeText(s).sites) + row('Electrode check', placeCheckText(s)) + row('Frequency range', placeText(s).band) + row('Paradigm', s.paradigm) + row('Population', s.population) + row('Sample details', s.sampleNotes) + row('Behavioural outcome', s.behaviour) + row('Primary studies', s.cites) + row('Decline reason', s.reviewNote) + '</dl>' +
     '<span class="qmeta">Submitted by <span data-uid="' + esc(s.submittedBy || '') + '">' + (s.submittedBy ? 'someone' : 'unknown') + '</span> · ' + esc(fmtDate(s.submittedAt)) + '</span>' + act + '</article>';
 }
 async function fillNames(root) {
@@ -3809,7 +3810,7 @@ function cardPayload(c, i, shared) {
   }, shared, {
     pages: cfVal(c, 'pages'), claim: cfVal(c, 'claim'), claimType: CLAIM[cfVal(c, 'ctype')] ? cfVal(c, 'ctype') : 'attributed',
     evidence: EVID[cfVal(c, 'evid')] ? cfVal(c, 'evid') : 'human-eeg',
-    paradigm: cfVal(c, 'paradigm'), population: cfVal(c, 'pop'), behaviour: cfVal(c, 'beh'), cites: cfVal(c, 'cites'), guide: guideLines(c)
+    paradigm: cfVal(c, 'paradigm'), population: cfVal(c, 'pop'), sampleNotes: cfVal(c, 'sample'), behaviour: cfVal(c, 'beh'), cites: cfVal(c, 'cites'), guide: guideLines(c)
   }, placePayload(c), c.warn ? {placeCheck: {far: true, basis: c.warn.basis, others: andList(c.warn.others)}} : {});
 }
 /* For the admins: the contributor was told the electrodes are far from where other studies put theirs, and sent them anyway. */
@@ -3918,7 +3919,7 @@ async function submitEntry(ev) {
       ln('What the paper says (paraphrase)', p.claim),
       ln('Link strength', (CLAIM[p.claimType] || CLAIM.attributed).label),
       ln('Kind of evidence', (EVID[p.evidence] || EVID['human-eeg']).label),
-      ln('Task', p.paradigm), ln('Participants', p.population), ln('Behavioural outcome', p.behaviour),
+      ln('Task', p.paradigm), ln('Participants', p.population), ln('Sample details', p.sampleNotes), ln('Behavioural outcome', p.behaviour),
       ln('Original studies the paper cites', p.cites),
       ln('Electrodes', placeText(p).sites), ln('Electrode check', placeCheckText(p)), ln('Frequency range', placeText(p).band)
     ].filter(Boolean).join('\n\n') + '\n\n_Sent from the Contribute form on the site._';
@@ -3996,7 +3997,7 @@ async function acceptSub(id) {
     const eid = 'e-c-' + Date.now().toString(36) + rid();
     await S.db.doc('entries/' + eid).set({provenance: 'contributed', measureId: mid, constructId: cid, sourceId: sid, pages: String(s.pages || ''),
       claim: String(s.claim || ''), claimType: CLAIM[s.claimType] ? s.claimType : 'attributed', evidence: EVID[s.evidence] ? s.evidence : 'human-eeg',
-      paradigm: String(s.paradigm || ''), population: String(s.population || ''), behaviour: String(s.behaviour || ''), cites: String(s.cites || ''),
+      paradigm: String(s.paradigm || ''), population: String(s.population || ''), sampleNotes: String(s.sampleNotes || '').slice(0, 1000), behaviour: String(s.behaviour || ''), cites: String(s.cites || ''),
       sites: arr(s.sites).filter(x => SITES_EXT[x]), points: arr(s.sites).length ? [] : pointsOf(s), sitesNote: String(s.sitesNote || ''),
       status: 'accepted', addedAt: now.slice(0, 10), submissionId: id, submittedBy: s.submittedBy || null, reviewedBy: S.me.id || null});
     await S.db.doc('submissions/' + id).update({status: 'accepted', reviewedAt: now, reviewedBy: S.me.id || null, entryId: eid, measureId: mid, constructId: cid, sourceId: sid});
@@ -4383,7 +4384,7 @@ V.review = {
         row('Link strength', (CLAIM[p.claimType] || CLAIM.attributed).label) + row('Kind of evidence', (EVID[p.evidence] || EVID['human-eeg']).label) +
         row('New signal: how the paper specifies it', p.newMeasure && p.newMeasure.spec) + row('New topic: area', p.newConstruct && (FAM[p.newConstruct.family] || FAM.other).label) +
         row('Electrodes', placeText(p).sites) + row('Electrode check', placeCheckText(p)) + row('Frequency range', placeText(p).band) +
-        row('Population', p.population) + row('Task', p.paradigm) + row('Original studies cited', p.cites) + guideNotesHTML(p.guide) + '</dl>' + dupHintsHTML(R.data.dup_hints)) +
+        row('Population', p.population) + row('Sample details', p.sampleNotes) + row('Task', p.paradigm) + row('Original studies cited', p.cites) + guideNotesHTML(p.guide) + '</dl>' + dupHintsHTML(R.data.dup_hints)) +
         '<div class="rv-actions"><div class="btns"><button class="btn primary' + (R.decision === 'accept' ? ' pick' : '') + '" data-act="rv-accept"' + (R.busy ? ' disabled' : '') + '>Accept</button>' +
         '<button class="btn danger' + (R.decision === 'reject' ? ' pick' : '') + '" data-act="rv-reject"' + (R.busy ? ' disabled' : '') + '>Reject</button></div>' +
         '<div class="field"><label for="rv-note">Reason (emailed to the contributor if you reject)</label><textarea id="rv-note" maxlength="500"></textarea></div>' +
@@ -4486,10 +4487,10 @@ function indexCSV(M) {
   return toCSV(rows);
 }
 function entriesCSV(M) {
-  const rows = [['Entry ID', 'EEG Measure', 'Construct', 'Construct domain', 'Claim type', 'Evidence', 'Claim (paraphrase)', 'Source', 'Pages', 'Paradigm', 'Population', 'Behavioural outcome', 'Primary studies cited by the source', 'DOI']];
+  const rows = [['Entry ID', 'EEG Measure', 'Construct', 'Construct domain', 'Claim type', 'Evidence', 'Claim (paraphrase)', 'Source', 'Pages', 'Paradigm', 'Population', 'Sample details', 'Behavioural outcome', 'Primary studies cited by the source', 'DOI']];
   M.entries.forEach(e => {
     const m = M.mById.get(e.measureId), c = M.cById.get(e.constructId), s = M.sById.get(e.sourceId) || {};
-    rows.push([e.id, m ? m.name : e.measureId, c ? c.name : e.constructId, c ? FAM[famOf(c)].label : '', (CLAIM[e.claimType] || CLAIM.attributed).label, (EVID[e.evidence] || EVID['human-eeg']).label, e.claim || '', s.cite || (e.reference && e.reference.cite) || '', e.pages || '', e.paradigm || '', e.population || '', e.behaviour || '', e.cites || '', s.doi || '']);
+    rows.push([e.id, m ? m.name : e.measureId, c ? c.name : e.constructId, c ? FAM[famOf(c)].label : '', (CLAIM[e.claimType] || CLAIM.attributed).label, (EVID[e.evidence] || EVID['human-eeg']).label, e.claim || '', s.cite || (e.reference && e.reference.cite) || '', e.pages || '', e.paradigm || '', e.population || '', e.sampleNotes || '', e.behaviour || '', e.cites || '', s.doi || '']);
   });
   return toCSV(rows);
 }
