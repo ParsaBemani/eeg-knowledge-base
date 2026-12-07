@@ -94,6 +94,8 @@ ul{margin:0;padding-left:18px}
 .search > svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
 .sres{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow);max-height:min(70vh,520px);overflow:auto;padding:6px;z-index:35}
 .sres h4{margin:8px 8px 4px;font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sres .rt{display:inline-block;margin-right:7px;padding:0 5px;border:1px solid var(--rule);border-radius:4px;font:500 10.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);vertical-align:1px}
+.sres .more{padding:8px 10px 6px;font-size:13px;color:var(--ink-3)}
 .sres button{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:6px;cursor:pointer}
 .sres button:hover,.sres button:focus-visible{background:var(--panel-2)}
 .sres .sub{color:var(--ink-3);font-size:12.5px}
@@ -4824,7 +4826,7 @@ function kwIndex(M) {
     });
   });
   // Each record's keywords as a list, for matching.
-  ['m', 'c', 's'].forEach(t => idx[t].forEach(r => { r.all = new Map(r.sys); r.user.forEach((w, k) => kwPut(r.all, k, w)); r.list = Array.from(r.all); }));
+  ['m', 'c', 's'].forEach(t => idx[t].forEach(r => { r.all = new Map(r.sys); r.user.forEach((w, k) => kwPut(r.all, k, w)); r.sysList = Array.from(r.sys); r.userList = Array.from(r.user); r.allList = Array.from(r.all); }));
   M.kw = idx;
   return idx;
 }
@@ -4838,24 +4840,39 @@ function kwMatch(q, k, w) {
   if (q.length >= 5 && w >= 1 && Math.abs(k.length - q.length) <= 2 && nameSim(q, k) >= 0.6) return 0.5;
   return 0;
 }
-/* A record's score for a query, from its keywords, and the keyword that matched best (to show why it came up).
-   Short queries must match every word; longer ones most of them. A record whose name holds the whole query, or
-   with keywords that hold its words side by side, ranks higher. */
-function kwScore(r, qt, phrase, qr) {
-  if (!r || !qt.length) return {s: 0};
+/* How a list of keywords matches a query: the score, whether enough of the query's words match (all of a short
+   query, most of a longer one), and the weakest keyword that matched (to show why a result came up). A word typed in
+   full is matched without its plural ending; one still being typed, as typed too. */
+function kwPart(list, qt, qr) {
   let sum = 0, hit = 0, why = '', whyW = 0;
   qt.forEach((q, i) => {
-    // A word typed in full is matched without its plural ending; one still being typed, as typed too.
     const q2 = qr && qr[i] !== q ? qr[i] : '';
     let b = 0, bk = '', bw = 0;
-    for (const [k, w] of r.list) { const mq = Math.max(kwMatch(q, k, w), q2 ? kwMatch(q2, k, w) : 0); if (mq && mq * w > b) { b = mq * w; bk = k; bw = w; } }
+    for (const [k, w] of list) { const mq = Math.max(kwMatch(q, k, w), q2 ? kwMatch(q2, k, w) : 0); if (mq && mq * w > b) { b = mq * w; bk = k; bw = w; } }
     if (b) { hit++; sum += b; if (!why || bw < whyW) { why = bk; whyW = bw; } }
   });
-  if (hit / qt.length < (qt.length <= 2 ? 1 : 0.6)) return {s: 0};
-  let bonus = phrase.length > 3 && (' ' + r.core).includes(' ' + phrase) ? 3 : 0;
+  const pass = hit / qt.length >= (qt.length <= 2 ? 1 : 0.6);
+  return {pass: pass, s: pass ? sum / qt.length * (hit / qt.length) : 0, why: why, whyW: whyW};
+}
+/* A record's place in the results for a query. The keywords the site worked out and those contributors gave are
+   matched separately. tier 3: the query matches both (the keywords overlap); tier 2: only contributors' keywords;
+   tier 1: only the site's. Within a tier the score orders the results: a record whose name holds the whole query, or
+   with keywords holding the query's words side by side, ranks higher. */
+function kwScore(r, qt, phrase, qr) {
+  if (!r || !qt.length) return {s: 0, tier: 0};
+  const sy = kwPart(r.sysList, qt, qr), us = r.userList.length ? kwPart(r.userList, qt, qr) : {pass: false, s: 0};
+  // A query answered only by the two kinds of keyword together (part by the site's, part by contributors') is an overlap too.
+  const al = !sy.pass && !us.pass && r.userList.length ? kwPart(r.allList, qt, qr) : {pass: false, s: 0};
+  if (!sy.pass && !us.pass && !al.pass) return {s: 0, tier: 0};
+  const tier = (sy.pass && us.pass) || al.pass ? 3 : us.pass ? 2 : 1;
+  if (al.pass) { sy.s = al.s; sy.why = al.why; sy.whyW = al.whyW; }
+  let bonus = phrase.length > 3 && (' ' + r.core).includes(' ' + phrase) ? 3 : 0, why = us.pass ? us.why : sy.why, whyW = us.pass ? 0 : sy.whyW;
   // Query words side by side that are a keyword too ("working memory"): a higher score, and the phrase is the reason shown.
-  for (let i = 0; i + 1 < qt.length; i++) { const k = qt[i] + ' ' + qt[i + 1], w = r.all.get(k); if (w) { bonus += w / 2; why = k; whyW = w; } }
-  return {s: sum / qt.length * (hit / qt.length) + bonus, why: kwWhyOf(r, why, whyW)};
+  for (let i = 0; i + 1 < qt.length; i++) {
+    const k = qt[i] + ' ' + qt[i + 1], w = r.all.get(k);
+    if (w) { bonus += w / 2; if (!us.pass || r.user.has(k)) { why = k; whyW = r.user.has(k) ? 0 : w; } }
+  }
+  return {s: Math.max(sy.s, us.s) + bonus, tier: tier, why: kwWhyOf(r, why, whyW)};
 }
 /* The reason a result came up: the keyword that matched, as it was written, unless it is part of the record's own name. */
 const kwWhyOf = (r, k, w) => { const t = k && w < 2.5 ? kwShowOf(k) : ''; return t && !(' ' + r.core + ' ').includes(' ' + t + ' ') ? t : ''; };
@@ -4883,24 +4900,29 @@ function taskHit(qt, phrase, list) {
   const x = list.find(t => scoreRecord(qt, phrase, [[t.t, 1]]) > 0);
   return x ? x.t : '';
 }
-/* Every signal, topic and paper whose keywords match the query, best first. */
+/* Every signal, topic and paper whose keywords match the query, best first: by tier (see kwScore), then by score.
+   all holds them together in that order; ms, cs and ss each kind on its own, in the same order. */
 function searchKB(q) {
   const M = model(), K = kwIndex(M), x = kwQuery(q), qt = qToks(q), phrase = normTxt(q);
+  const order = (a, b) => b.tier - a.tier || b.s - a.s;
   const ms = M.measures.map(m => {
     const k = kwScore(K.m.get(m.id), x.qt, x.phrase, x.qr);
-    return k.s ? {m: m, task: taskHit(qt, phrase, tasksOf(M, m)), s: k.s, why: k.why} : null;
-  }).filter(Boolean).sort((a, b) => b.s - a.s);
+    return k.s ? {type: 'm', m: m, task: taskHit(qt, phrase, tasksOf(M, m)), s: k.s, tier: k.tier, why: k.why} : null;
+  }).filter(Boolean).sort(order);
   const cs = M.constructs.map(c => {
     const k = kwScore(K.c.get(c.id), x.qt, x.phrase, x.qr);
-    return k.s ? {c: c, task: taskHit(qt, phrase, [].concat(...measFor(M, c.id).map(m => tasksOf(M, m, c.id)))), s: k.s, why: k.why} : null;
-  }).filter(Boolean).sort((a, b) => b.s - a.s);
-  const ss = M.sources.map(src => { const k = kwScore(K.s.get(src.id), x.qt, x.phrase, x.qr); return k.s ? {src: src, s: k.s, why: k.why} : null; })
-    .filter(Boolean).sort((a, b) => b.s - a.s);
-  return {ms: ms, cs: cs, ss: ss};
+    return k.s ? {type: 'c', c: c, task: taskHit(qt, phrase, [].concat(...measFor(M, c.id).map(m => tasksOf(M, m, c.id)))), s: k.s, tier: k.tier, why: k.why} : null;
+  }).filter(Boolean).sort(order);
+  const ss = M.sources.map(src => { const k = kwScore(K.s.get(src.id), x.qt, x.phrase, x.qr); return k.s ? {type: 's', src: src, s: k.s, tier: k.tier, why: k.why} : null; })
+    .filter(Boolean).sort(order);
+  return {ms: ms, cs: cs, ss: ss, all: ms.concat(cs, ss).sort(order)};
 }
 /* Why a result came up, when its name does not say: the task, or the keyword that matched. */
-const kwWhy = x => x.task ? 'Task: ' + clip(x.task, 110) : x.why ? 'Matches “' + x.why + '”' : '';
+const kwWhy = x => x.why && x.tier >= 2 ? 'Keyword: “' + x.why + '”' : x.task ? 'Task: ' + clip(x.task, 110) : x.why ? 'Matches “' + x.why + '”' : '';
 const clip = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+/* The results of a search, in one list: the order (see searchKB) is the only thing that sets them apart. Each row
+   says what it is: an electrode, an EEG signal's measurement guide, a topic or a paper. */
+const SEARCH_MAX = 14;
 function runSearch(input, box) {
   input = input || searchIn || $('#q'); box = box || (input.id === 'hq' ? $('#hres') : $('#sres'));
   if (!box) return;
@@ -4909,20 +4931,25 @@ function runSearch(input, box) {
   if (!q) { box.hidden = true; box.innerHTML = ''; return; }
   const M = model(), R = searchKB(q);
   // An electrode name: any position on the drawing, but one outside the 32-electrode cap only when a signal uses it,
-  // so a search for an ERP such as "P1" does not offer an electrode no signal is measured at.
+  // so a search for an ERP such as "P1" does not offer an electrode no signal is measured at. It is matched by the
+  // site, so it leads the results matched only by the site's keywords.
   const site = Object.keys(SITES_EXT).find(x => x.toLowerCase() === q.toLowerCase());
   const siteN = site ? M.measures.filter(m => elecNames(m).includes(site)).length : 0;
-  let h = '';
-  if (site && (SITES[site] || siteN)) h += '<h4>Electrode</h4><button data-act="site" data-v="' + site + '"><span>Signals measured at ' + site + '</span><span class="sub">' + plural(siteN, 'signal') + '</span></button>';
+  const rows = R.all.slice();
+  if (site && (SITES[site] || siteN)) { const i = rows.findIndex(x => x.tier < 2); rows.splice(i < 0 ? rows.length : i, 0, {type: 'e'}); }
+  const tag = t => '<span class="rt">' + t + '</span>';
   // A result found through its task says which task, so a search for "oddball" shows why each signal came up.
-  if (R.ms.length) h += '<h4>Measurement guides</h4>' + R.ms.slice(0, 5).map(x => '<button data-act="open-measure" data-id="' + esc(x.m.id) + '"><span>' + esc(x.m.name) + '</span><span class="sub">' +
-    esc(kwWhy(x) || GRP[grpOf(x.m)].label + ' · ' + clip(x.m.summary || x.m.spec, 110)) + '</span></button>').join('');
-  if (R.cs.length) h += '<h4>Topics</h4>' + R.cs.slice(0, 4).map(x => {
-    const ms = measFor(M, x.c.id);
-    return '<button data-act="open-construct" data-id="' + esc(x.c.id) + '"><span>' + esc(x.c.name) + '</span><span class="sub">' +
-      esc(kwWhy(x) || (ms.length ? 'Measure with: ' + ms.slice(0, 3).map(short).join(', ') + (ms.length > 3 ? ' and ' + (ms.length - 3) + ' more' : '') : FAM[famOf(x.c)].label)) + '</span></button>';
-  }).join('');
-  if (R.ss.length) h += '<h4>Papers</h4>' + R.ss.slice(0, 3).map(x => '<button data-act="open-source" data-id="' + esc(x.src.id) + '"><span>' + esc(x.src.short) + '</span><span class="sub">' + esc(x.why ? kwWhy(x) : clip(x.src.title || x.src.cite, 110)) + '</span></button>').join('');
+  const h = rows.slice(0, SEARCH_MAX).map(x => {
+    if (x.type === 'e') return '<button data-act="site" data-v="' + site + '"><span>' + tag('Electrode') + 'Signals measured at ' + site + '</span><span class="sub">' + plural(siteN, 'signal') + '</span></button>';
+    if (x.type === 'm') return '<button data-act="open-measure" data-id="' + esc(x.m.id) + '"><span>' + tag('Signal') + esc(x.m.name) + '</span><span class="sub">' +
+      esc(kwWhy(x) || GRP[grpOf(x.m)].label + ' · ' + clip(x.m.summary || x.m.spec, 110)) + '</span></button>';
+    if (x.type === 'c') {
+      const ms = measFor(M, x.c.id);
+      return '<button data-act="open-construct" data-id="' + esc(x.c.id) + '"><span>' + tag('Topic') + esc(x.c.name) + '</span><span class="sub">' +
+        esc(kwWhy(x) || (ms.length ? 'Measure with: ' + ms.slice(0, 3).map(short).join(', ') + (ms.length > 3 ? ' and ' + (ms.length - 3) + ' more' : '') : FAM[famOf(x.c)].label)) + '</span></button>';
+    }
+    return '<button data-act="open-source" data-id="' + esc(x.src.id) + '"><span>' + tag('Paper') + esc(x.src.short) + '</span><span class="sub">' + esc(x.why ? kwWhy(x) : clip(x.src.title || x.src.cite, 110)) + '</span></button>';
+  }).join('') + (rows.length > SEARCH_MAX ? '<div class="more">' + plural(rows.length - SEARCH_MAX, 'more result') + '. Add a word to narrow the search.</div>' : '');
   const ex = popularTopics(M, 12).map(c => c.name.toLowerCase()).filter(t => t.split(' ').length <= 3).slice(0, 3);
   box.innerHTML = h || '<div class="none">Nothing on the site matches “' + esc(q) + '” yet.' +
     (ex.length ? ' Try ' + ex.map(w => '<button class="link" data-act="try-q" data-v="' + esc(w) + '">' + esc(w) + '</button>').join(', ') + '.' : '') +
