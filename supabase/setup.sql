@@ -374,7 +374,7 @@ begin
   for f in select * from (values
       (-2, 'constructId', 'Topic'), (-1, 'measureId', 'EEG signal'), (0, 'sourceId', 'Paper'),
       (1, 'claim', 'What the paper says'), (2, 'pages', 'Page(s)'), (3, 'claimType', 'Link strength'), (4, 'evidence', 'Kind of evidence'),
-      (5, 'paradigm', 'Task'), (6, 'population', 'Population'), (6.5, 'sampleNotes', 'Sample details'), (7, 'behaviour', 'Behavioural outcome'), (8, 'cites', 'Original studies cited'),
+      (5, 'paradigm', 'Task'), (6, 'population', 'Population'), (6.5, 'sampleNotes', 'Sample details'), (7, 'behaviour', 'Behavioural outcome'), (8, 'cites', 'Original studies cited'), (8.5, 'keywords', 'Keywords'),
       (9, 'sites', 'Electrodes'), (10, 'points', 'Electrodes placed by position'), (11, 'sitesNote', 'Location in the paper''s words'),
       (12, 'bands', 'Frequency range')) as v(n, k, label) order by n
   loop
@@ -386,7 +386,7 @@ begin
         || ' → <b>' || public._esc(coalesce((select coalesce(r.doc->>'name', r.doc->>'short') from public.kb_records r
                                   where r.collection = case f.k when 'constructId' then 'constructs' when 'measureId' then 'measures' else 'sources' end and r.id = ch->>f.k), 'unknown')) || '</b>';
     elsif ch ? f.k then
-      v_out := v_out || '<br><b>' || f.label || ':</b> ' || public._esc(public._edit_val(f.k, case when f.n <= 8 then e->f.k when f.n <= 11 then el->f.k else m->f.k end))
+      v_out := v_out || '<br><b>' || f.label || ':</b> ' || public._esc(public._edit_val(f.k, case when f.n <= 8.5 then e->f.k when f.n <= 11 then el->f.k else m->f.k end))
         || ' → <b>' || public._esc(public._edit_val(f.k, case f.k when 'sites' then public._sites(ch->f.k) when 'points' then public._points(ch->f.k)
                                                             when 'bands' then public._bands(ch->f.k) else ch->f.k end)) || '</b>';
     end if;
@@ -643,6 +643,7 @@ begin
              case when trim(coalesce(r.payload->>'population', '')) <> '' then '<b>Population:</b> ' || public._esc(trim(r.payload->>'population')) end,
              case when trim(coalesce(r.payload->>'sampleNotes', '')) <> '' then '<b>Sample details:</b> ' || public._esc(left(trim(r.payload->>'sampleNotes'), 1000)) end) || '</p>'
            else '' end
+      || case when trim(coalesce(r.payload->>'keywords', '')) <> '' then '<p><b>Keywords:</b> ' || public._esc(left(trim(r.payload->>'keywords'), 300)) || '</p>' else '' end
       -- The form warned the contributor that these electrodes are far from where other studies of the topic put theirs.
       || case when r.payload->'placeCheck'->>'far' = 'true'
            then '<p style="background:#FBEFE8;border-left:3px solid #AE3D0C;padding:8px 12px"><b>Electrodes far from other studies</b><br>'
@@ -940,7 +941,7 @@ begin
     'claimType', case when p->>'claimType' in ('attributed', 'inferred', 'causal', 'hypothesis', 'debated') then p->>'claimType' else 'attributed' end,
     'evidence', case when p->>'evidence' in ('human-eeg', 'stimulation', 'intracranial', 'review') then p->>'evidence' else 'human-eeg' end,
     'paradigm', coalesce(p->>'paradigm', ''), 'population', coalesce(p->>'population', ''),
-    'sampleNotes', left(trim(coalesce(p->>'sampleNotes', '')), 1000),
+    'sampleNotes', left(trim(coalesce(p->>'sampleNotes', '')), 1000), 'keywords', left(trim(coalesce(p->>'keywords', '')), 300),
     'behaviour', coalesce(p->>'behaviour', ''), 'cites', coalesce(p->>'cites', ''), 'specUsed', v_spec,
     'sites', v_sites, 'points', v_points, 'sitesNote', v_snote,
     'provenance', 'contributed', 'status', 'accepted', 'addedAt', to_char(now(), 'YYYY-MM-DD'), 'submissionId', s.id)
@@ -1001,13 +1002,15 @@ begin
   -- The link: only these fields, cleaned the same way as new suggestions.
   e_new := e_old;
   if eid is not null then
-    foreach k in array array['claim', 'pages', 'paradigm', 'population', 'sampleNotes', 'behaviour', 'cites', 'aspect'] loop
+    foreach k in array array['claim', 'pages', 'paradigm', 'population', 'sampleNotes', 'behaviour', 'cites', 'keywords', 'aspect'] loop
       if ch ? k then
         e_new := e_new || jsonb_build_object(k, trim(coalesce(ch->>k, '')));
       end if;
     end loop;
     -- Details about the sample: at most 1000 characters, as on the form.
     if e_new ? 'sampleNotes' then e_new := e_new || jsonb_build_object('sampleNotes', left(e_new->>'sampleNotes', 1000)); end if;
+    -- Keywords for search: at most 300 characters, as on the form.
+    if e_new ? 'keywords' then e_new := e_new || jsonb_build_object('keywords', left(e_new->>'keywords', 300)); end if;
     if ch->>'claimType' in ('attributed', 'inferred', 'causal', 'hypothesis', 'debated') then e_new := e_new || jsonb_build_object('claimType', ch->>'claimType'); end if;
     if ch->>'evidence' in ('human-eeg', 'stimulation', 'intracranial', 'review') then e_new := e_new || jsonb_build_object('evidence', ch->>'evidence'); end if;
     if coalesce(e_new->>'claim', '') = '' then
