@@ -260,7 +260,7 @@ $$;
 
 -- Electrodes placed freely on the head map rather than at a fixed position: x toward the right ear and y toward
 -- the nose, with Cz at (0, 0) and the circle through Fpz, T8, Oz and T7 at radius 1. Each keeps a short label
--- (the paper's name for it, or where it sits, such as "between O1 and PO7"); at most 64.
+-- (the paper's name for it, or where it sits, such as "between O1 and PO7"); at most 256, enough for a 256-electrode cap.
 create or replace function public._points(v jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('x', round(x.nx, 2), 'y', round(x.ny, 2), 'label', x.label) order by x.ord), '[]'::jsonb) from (
@@ -271,14 +271,19 @@ language sql immutable set search_path = '' as $$
              case when jsonb_typeof(t.p) = 'object' then left(trim(coalesce(t.p->>'label', '')), 40) else '' end as label, t.ord
       from jsonb_array_elements(case when jsonb_typeof(v) = 'array' then v else '[]'::jsonb end) with ordinality as t(p, ord)) q
     where q.nx is not null and q.ny is not null and abs(q.nx) <= 1.5 and abs(q.ny) <= 1.5
-    order by q.ord limit 64) x;
+    order by q.ord limit 256) x;
 $$;
 
--- Electrodes placed freely, as text for emails and the link's record: "label (x, y); …".
+-- Electrodes placed freely, as text for emails and the link's record: "label (x, y); …". More than 16 (a 128- or
+-- 256-electrode cap) are listed by name only: the count, then the first 24 names.
 create or replace function public._points_text(v jsonb) returns text
 language sql immutable set search_path = '' as $$
-  select string_agg(coalesce(nullif(t.p->>'label', ''), 'placed') || ' (' || (t.p->>'x') || ', ' || (t.p->>'y') || ')', '; ' order by t.ord)
-  from jsonb_array_elements(public._points(v)) with ordinality as t(p, ord);
+  with p as (select t.p, t.ord, count(*) over () as n from jsonb_array_elements(public._points(v)) with ordinality as t(p, ord))
+  select case when max(p.n) <= 16
+    then string_agg(coalesce(nullif(p.p->>'label', ''), 'placed') || ' (' || (p.p->>'x') || ', ' || (p.p->>'y') || ')', '; ' order by p.ord)
+    else max(p.n) || ' electrodes: ' || string_agg(coalesce(nullif(p.p->>'label', ''), 'placed'), ', ' order by p.ord) filter (where p.ord <= 24)
+      || case when max(p.n) > 24 then ', and ' || (max(p.n) - 24) || ' more' else '' end
+  end from p;
 $$;
 
 -- The first frequency range of a suggestion, if it is two numbers with 0 <= from < to <= 1000 Hz.
