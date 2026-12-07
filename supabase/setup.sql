@@ -248,14 +248,14 @@ language sql immutable set search_path = '' as $$
       || 'To stop it, open the Admin page and change your email preferences.</p>';
 $$;
 
--- Electrode names a suggestion may use (10–20 style, e.g. Fz, C3, PO8, M1), without duplicates, at most 30.
+-- Electrode names a suggestion may use (10–20 style, e.g. Fz, C3, PO8, M1), without duplicates, at most 64.
 create or replace function public._sites(v jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select coalesce(jsonb_agg(x.value order by x.ord), '[]'::jsonb) from (
     select t.value, min(t.ord) as ord
     from jsonb_array_elements_text(case when jsonb_typeof(v) = 'array' then v else '[]'::jsonb end) with ordinality as t(value, ord)
     where t.value ~ '^[A-Z][A-Za-z]{0,2}(z|[0-9]{1,2})$'
-    group by t.value order by min(t.ord) limit 30) x;
+    group by t.value order by min(t.ord) limit 64) x;
 $$;
 
 -- Electrodes placed freely on the head map rather than at a fixed position: x toward the right ear and y toward

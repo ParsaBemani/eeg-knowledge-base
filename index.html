@@ -757,6 +757,9 @@ details.ep[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
 .pl-mode button:disabled{cursor:not-allowed;opacity:.6}
 .pl-mode button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pl-mode-note{margin:0}
+.pl-modes{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.pl-mont{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl-mont-l{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .pl-head .pl-free{display:none}
 .pl-head.free .pl-free{display:inline}
 .pl-head.free .pl-fixed{display:none}
@@ -1084,28 +1087,38 @@ const EVID = {
   intracranial:{label:'Animal or intracranial'},
   review:{label:'Review-level summary'}
 };
+/* The 32-electrode cap of the 10–20 system, at the positions BioSemi publishes for its 32-channel layout. These are
+   the fixed positions of the contribution form and the reference dots on the head drawings. The numbers are BioSemi's
+   own (its angle from Cz, with the ring through Fp1, T7, O1 and T8 at 92), laid flat on the drawing. */
 const SITES = {
-  Fpz:[0,92], Fp1:[-29,88], Fp2:[29,88],
-  F7:[-74,54], F3:[-39,50], Fz:[0,46], F4:[39,50], F8:[74,54],
-  FC3:[-42,24], FCz:[0,23], FC4:[42,24],
+  Fp1:[-28.4,87.5], Fp2:[28.4,87.5],
+  AF3:[-31.3,67.1], AF4:[31.3,67.1],
+  F7:[-74.4,54.1], F3:[-37.8,46.6], Fz:[0,46], F4:[37.8,46.6], F8:[74.4,54.1],
+  FC5:[-67.2,25.8], FC1:[-22.6,22.6], FC2:[22.6,22.6], FC6:[67.2,25.8],
   T7:[-92,0], C3:[-46,0], Cz:[0,0], C4:[46,0], T8:[92,0],
-  CP3:[-42,-24], CPz:[0,-23], CP4:[42,-24],
-  P7:[-74,-54], P3:[-39,-50], Pz:[0,-46], P4:[39,-50], P8:[74,-54],
-  PO7:[-54,-74], POz:[0,-69], PO8:[54,-74],
-  O1:[-29,-88], Oz:[0,-92], O2:[29,-88],
-  M1:[-112,-36], M2:[112,-36]
+  CP5:[-67.2,-25.8], CP1:[-22.6,-22.6], CP2:[22.6,-22.6], CP6:[67.2,-25.8],
+  P7:[-74.4,-54.1], P3:[-37.8,-46.6], Pz:[0,-46], P4:[37.8,-46.6], P8:[74.4,-54.1],
+  PO3:[-31.3,-67.1], PO4:[31.3,-67.1],
+  O1:[-28.4,-87.5], Oz:[0,-92], O2:[28.4,-87.5]
 };
-/* More positions of the 10–10 system (64-channel caps and the like) on the same drawing. Free placement uses them to
-   name a spot and to place an electrode by name; the standard-positions picker keeps the shorter list above. */
+/* Every other named position on the same drawing: the rest of the 10–10 system (BioSemi's 64-channel positions), the
+   low ring below it, and the reference and landmark positions (mastoids, earlobes, nasion, inion). Free placement uses
+   them to name a spot and to place an electrode by name, and the head drawings use them for electrodes outside the
+   32-electrode cap. */
 const SITES_EXT = Object.assign({
-  AFz:[0,69], AF3:[-34,71], AF4:[34,71], AF7:[-54,74], AF8:[54,74],
-  F1:[-20,47], F2:[20,47], F5:[-57,52], F6:[57,52], F9:[-93,68], F10:[93,68],
-  FC1:[-21,23], FC2:[21,23], FC5:[-65,26], FC6:[65,26], FT7:[-87,28], FT8:[87,28], FT9:[-109,36], FT10:[109,36],
-  C1:[-23,0], C2:[23,0], C5:[-69,0], C6:[69,0], T9:[-115,0], T10:[115,0],
-  CP1:[-21,-23], CP2:[21,-23], CP5:[-65,-26], CP6:[65,-26], TP7:[-87,-28], TP8:[87,-28], TP9:[-109,-36], TP10:[109,-36],
-  P1:[-20,-47], P2:[20,-47], P5:[-57,-52], P6:[57,-52], P9:[-93,-68], P10:[93,-68],
-  PO3:[-34,-71], PO4:[34,-71], PO9:[-68,-93], PO10:[68,-93], Nz:[0,115], Iz:[0,-115], A1:[-118,-10], A2:[118,-10]
+  Fpz:[0,92], AF7:[-54.1,74.4], AFz:[0,69], AF8:[54.1,74.4],
+  F5:[-56.6,49.2], F1:[-18.7,46.4], F2:[18.7,46.4], F6:[56.6,49.2],
+  FT7:[-87.5,28.4], FC3:[-44.1,23.5], FCz:[0,23], FC4:[44.1,23.5], FT8:[87.5,28.4],
+  C5:[-69,0], C1:[-23,0], C2:[23,0], C6:[69,0],
+  TP7:[-87.5,-28.4], CP3:[-44.1,-23.5], CPz:[0,-23], CP4:[44.1,-23.5], TP8:[87.5,-28.4],
+  P9:[-93,-67.6], P5:[-56.6,-49.2], P1:[-18.7,-46.4], P2:[18.7,-46.4], P6:[56.6,-49.2], P10:[93,-67.6],
+  PO7:[-54.1,-74.4], POz:[0,-69], PO8:[54.1,-74.4], Iz:[0,-115],
+  F9:[-93,67.6], F10:[93,67.6], FT9:[-109.4,35.5], FT10:[109.4,35.5], T9:[-115,0], T10:[115,0],
+  TP9:[-109.4,-35.5], TP10:[109.4,-35.5], PO9:[-67.6,-93], PO10:[67.6,-93],
+  Nz:[0,115], A1:[-118,-10], A2:[118,-10], M1:[-112,-36], M2:[112,-36]
 }, SITES);
+/* The most fixed positions one signal can have, here and on the server. */
+const MAX_SITES = 64;
 const SITE_ALIAS = {T3: 'T7', T4: 'T8', T5: 'P7', T6: 'P8'};
 /* Head-map coordinates: Cz is (0, 0), x grows toward the right ear and y toward the nose, and the ring through Fpz, T8,
    Oz and T7 (92 units on the drawing) has radius 1. A direction in 3D maps onto it by its angle from the top of the
@@ -1129,11 +1142,14 @@ function mapFrom3d(x, y, z) {
 }
 const siteDist = (p, names) => names.map(n => ({n: n, d: Math.hypot(p.x - SITES_EXT[n][0] / RING, p.y - SITES_EXT[n][1] / RING)})).sort((a, b) => a.d - b.d);
 /* Where a spot is, in words: a standard position (10–10 names included) when it sits on one, otherwise between or
-   near the positions labelled on the head, such as "between O1 and PO7". */
+   near the positions labelled on the head, such as "between O1 and PO3". */
 function nearSite(p) {
   const all = siteDist(p, Object.keys(SITES_EXT));
   if (all[0].d < 0.02) return all[0].n;
+  // Between two positions of the 32-electrode cap, or near one; a spot clearly closer to another named position
+  // (a mastoid, Fpz or POz, for example) is named after that one.
   const d = siteDist(p, Object.keys(SITES));
+  if (all[0].d < d[0].d * 0.6) return 'near ' + all[0].n;
   return d[1].d <= d[0].d * 1.6 && d[0].d + d[1].d <= 0.62 ? 'between ' + d[0].n + ' and ' + d[1].n : 'near ' + d[0].n;
 }
 /* A spot very close to a standard position is held to it, so the electrodes of a 64-channel cap can be marked by clicking. */
@@ -1141,7 +1157,42 @@ function snapPt(p) {
   const d = siteDist(p, Object.keys(SITES_EXT))[0];
   return d.d < SNAP ? siteMap(d.n) : {x: r2(p.x), y: r2(p.y)};
 }
-const nearestFixed = p => siteDist(p, Object.keys(SITES))[0].n;
+/* What switching to a montage did to the electrodes, for a note: which moved, how many landed on one position, and
+   which references were left out. Empty when nothing changed. */
+function montageMoves(moved, merged, refs, what) {
+  const m = [];
+  if (moved.length) m.push('Moved to the nearest position' + (moved.length > 1 ? 's' : '') + ' of ' + what + ': ' + moved.slice(0, 3).join('; ') + (moved.length > 3 ? '; and ' + (moved.length - 3) + ' more' : '') + '.');
+  if (merged > 0) m.push(merged === 1 ? 'Two electrodes landed on the same position, so they are now one.' : 'Several electrodes landed on positions already taken, so they were merged.');
+  if (refs.length) m.push(andList(refs) + (refs.length > 1 ? ' are references or landmarks, not recording positions' : ' is a reference or landmark, not a recording position') + ', so ' + (refs.length > 1 ? 'they were' : 'it was') + ' left out. If the paper used one as the reference, say so under "Location in the paper\'s words".');
+  return m.join(' ');
+}
+/* The named position nearest a spot, from every position on the drawing, for saying where electrodes are. */
+const nearestName = p => siteDist(p, Object.keys(SITES_EXT))[0].n;
+/* The position in a list nearest a spot, keeping to the spot's side of the head: one on the same side (on the
+   midline, for a midline spot) is taken unless it is clearly farther than the nearest overall, so FCz goes to Fz and
+   not to FC1, but Fpz goes to Fp1 and not to Fz. Of two about equally near, one in the same row as the electrode's
+   name (from) wins, so C1 goes to C3 and not to FC1. pos gives a name's position on the drawing. */
+const sideOf = x => Math.abs(x) < 0.03 ? 0 : Math.sign(x);
+const rowOf = n => String(n).replace(/(\d+|z)$/, '');
+function nearestOf(names, p, pos, from) {
+  pos = pos || (n => SITES_EXT[n]);
+  const d = names.map(n => { const q = pos(n); return {n: n, s: sideOf(q[0] / RING), d: Math.hypot(p.x - q[0] / RING, p.y - q[1] / RING)}; }).sort((a, b) => a.d - b.d);
+  const same = d.find(x => x.s === sideOf(p.x));
+  let best = same && same.d <= d[0].d * 1.3 ? same : d[0];
+  const row = from && d.find(x => x.s === best.s && x.d <= best.d * 1.05 && rowOf(x.n) === rowOf(from));
+  if (row) best = row;
+  return best.n;
+}
+/* Reference positions (mastoids and earlobes) and the nasion, a landmark, are not recording sites, so a montage never
+   takes one in place of a position. A spot is one when its label says so, or, unlabelled, when it sits nearest one. */
+const isRefSite = l => /^([MA][12]|Nz)$/.test(l);
+const isRefPt = (p, l) => isRefSite(l) || ((p.auto || !p.label) && isRefSite(nearestName(p)));
+/* A label the site wrote itself ("near F3", "between O1 and PO3"), even by an earlier version of the site. */
+const genLabel = l => { const m = /^(?:near (\S+)|between (\S+) and (\S+))$/.exec(l || ''); return !!m && [m[1], m[2], m[3]].filter(Boolean).every(n => SITES_EXT[n]); };
+/* The position a saved electrode name stands for, under its current name (T3 is T7), or null. */
+const posName = n => SITES_EXT[n] ? n : SITE_ALIAS[n] || null;
+/* A saved point labelled with a standard name it sits close to: the label follows the point once it is moved. */
+const followsName = p => !!(p.label && SITES_EXT[p.label] && Math.hypot(p.x - SITES_EXT[p.label][0] / RING, p.y - SITES_EXT[p.label][1] / RING) < SNAP);
 /* Electrodes placed freely, as saved with a signal or a link: {x, y, label}. In the form, a point whose label is worked
    out from where it sits is marked auto, so its label follows it when it moves. */
 const pointsOf = m => arr(m && m.points).filter(p => p && isNum(p.x) && isNum(p.y)).map(p => ({x: p.x, y: p.y, label: String(p.label || '').slice(0, 40)}));
@@ -1339,24 +1390,22 @@ function citeLinks(M, es) {
 /* ---------- drawings ---------- */
 function scalp(m, size, labels) {
   const k = sigK(m);
-  const on = new Set(sitesOf(m).filter(s => SITES[s])), pts = pointsOf(m);
+  const on = new Set(sitesOf(m).filter(s => SITES_EXT[s])), pts = pointsOf(m);
   const label = on.size || pts.length ? 'Electrode sites: ' + Array.from(on).concat(pts.map(pointLabel)).join(', ') : 'Electrode sites not specified';
   let s = '<svg class="scalp ' + k + '" viewBox="-128 -126 256 252" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(label) + '">';
   s += '<ellipse class="ear" cx="-103" cy="0" rx="8" ry="19"/><ellipse class="ear" cx="103" cy="0" rx="8" ry="19"/><path class="nose" d="M-13 -99 L0 -117 L13 -99 Z"/><circle class="hd" cx="0" cy="0" r="100"/>';
   if (m.lateralized && labels) {
-    const pts = Array.from(on).map(n => SITES[n]);
+    const pts = Array.from(on).map(n => SITES_EXT[n]);
     const L = pts.find(p => p[0] < 0), R = pts.find(p => p[0] > 0);
     if (L && R) s += '<path class="lat" d="M' + L[0] + ' ' + (-L[1]) + ' Q0 ' + (-Math.min(L[1], R[1]) + 26) + ' ' + R[0] + ' ' + (-R[1]) + '"/>';
   }
-  for (const n in SITES) {
-    const o = on.has(n);
-    if ((n === 'M1' || n === 'M2') && !o) continue;
-    const p = SITES[n];
-    s += '<circle class="el' + (o ? ' on' : '') + '" data-site="' + n + '" cx="' + p[0] + '" cy="' + (-p[1]) + '" r="' + (o ? 9.5 : 4.2) + '"/>';
-  }
+  // The 32-electrode cap as small dots, then the signal's electrodes as large ones, those outside the cap included.
+  const dot = (n, o) => { const p = SITES_EXT[n]; return '<circle class="el' + (o ? ' on' : '') + '" data-site="' + n + '" cx="' + p[0] + '" cy="' + (-p[1]) + '" r="' + (o ? 9.5 : 4.2) + '"/>'; };
+  for (const n in SITES) s += dot(n, on.has(n));
+  on.forEach(n => { if (!SITES[n]) s += dot(n, true); });
   // Electrodes placed freely; a short label (a cap's own name, such as AF3 or E57) is written beside it.
   pts.forEach((p, i) => { s += '<circle class="el on pt" data-site="pt:' + i + '" cx="' + (p.x * RING).toFixed(1) + '" cy="' + (-p.y * RING).toFixed(1) + '" r="8.5"/>'; });
-  if (labels) on.forEach(n => { const p = SITES[n]; s += '<text class="lb" x="' + p[0] + '" y="' + (-p[1] - 14) + '" text-anchor="middle">' + n + '</text>'; });
+  if (labels) on.forEach(n => { const p = SITES_EXT[n]; s += '<text class="lb" x="' + p[0] + '" y="' + (-p[1] - 14) + '" text-anchor="middle">' + n + '</text>'; });
   if (labels) pts.forEach(p => { const l = pointLabel(p); if (l.length <= 5) s += '<text class="lb" x="' + (p.x * RING).toFixed(1) + '" y="' + (-p.y * RING - 13).toFixed(1) + '" text-anchor="middle">' + esc(l) + '</text>'; });
   if (!on.size && !pts.length) s += '<text class="qm" x="0" y="19" text-anchor="middle">?</text>';
   return s + '</svg>';
@@ -1496,7 +1545,7 @@ function miniHead(pts, size) {
 /* The standard positions a set of studies used most, most-used first. */
 function topNames(list, max) {
   const cnt = new Map();
-  list.forEach(s => uniq(s.pts.map(nearestFixed)).forEach(n => cnt.set(n, (cnt.get(n) || 0) + 1)));
+  list.forEach(s => uniq(s.pts.map(nearestName)).forEach(n => cnt.set(n, (cnt.get(n) || 0) + 1)));
   return Array.from(cnt.entries()).sort((a, b) => b[1] - a[1]).slice(0, max || 4).map(x => ({n: x[0], k: x[1]}));
 }
 const andList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join('');
@@ -2396,12 +2445,12 @@ function placerSVG(k) {
   let s = '<svg class="pl-head" id="f-head-' + k + '" viewBox="-128 -136 256 264" role="group" aria-label="Head seen from above, nose at the top. Click a position to add or remove an electrode.">' +
     '<ellipse class="ear" cx="-103" cy="0" rx="8" ry="19"/><ellipse class="ear" cx="103" cy="0" rx="8" ry="19"/><path class="nose" d="M-13 -99 L0 -117 L13 -99 Z"/><circle class="hd" cx="0" cy="0" r="100"/>' +
     '<text class="orient" x="0" y="-122" text-anchor="middle">nose</text><text class="orient" x="-120" y="-30" text-anchor="middle">L</text><text class="orient" x="120" y="-30" text-anchor="middle">R</text>';
-  // Fixed positions: click one to add or remove it.
+  // Fixed positions, the 32-electrode cap: click one to add or remove it.
   s += '<g class="pl-fixed">';
   Object.keys(SITES).forEach(n => {
     const p = SITES[n], info = siteInfo(n);
     s += '<g class="ps" data-site="' + n + '" data-act="pl-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(n + ': ' + info.region) + '">' +
-      '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="10.5"/><text x="' + p[0] + '" y="' + (-p[1] + 2.6) + '">' + n + '</text></g>';
+      '<circle cx="' + p[0] + '" cy="' + (-p[1]) + '" r="9.5"/><text x="' + p[0] + '" y="' + (-p[1] + 2.5) + '">' + n + '</text></g>';
   });
   // Free placement: the area electrodes can go, faint standard 10–10 positions to steer by, the signal's usual
   // electrodes, the electrodes placed so far, and a crosshair where a dragged electrode would land.
@@ -2454,10 +2503,11 @@ function sigCardHTML(k) {
       '<div class="subform placer-wrap" id="' + id('place') + '">' +
         '<p class="small muted" id="' + id('place-intro') + '"></p>' +
         '<div id="' + id('sites-part') + '"><div class="pl-top"><span class="eyebrow">Where on the head</span>' +
-          '<div class="pl-mode" role="group" aria-label="How to mark the electrodes">' +
-            '<button type="button" data-act="pl-mode" data-mode="fixed" aria-pressed="true">Fixed positions</button>' +
-            '<button type="button" data-act="pl-mode" data-mode="free" aria-pressed="false">Free placement</button></div></div>' +
-          '<p class="small muted pl-mode-note" id="' + id('mode-note') + '" hidden>Drag electrodes anywhere on the head: for caps with other layouts (32 or 64 channels, for example) or spots between positions, such as between O1 and PO7. ' +
+          '<div class="pl-modes" role="group" aria-label="How to mark the electrodes">' +
+            '<div class="pl-mode"><button type="button" data-act="pl-mode" data-mode="free" aria-pressed="false">Free placement</button></div>' +
+            '<div class="pl-mont"><span class="pl-mont-l" id="' + id('mont-l') + '">Montages</span><div class="pl-mode" role="group" aria-labelledby="' + id('mont-l') + '">' +
+              '<button type="button" data-act="pl-mode" data-mode="fixed" aria-pressed="true">32 Electrodes</button></div></div></div></div>' +
+          '<p class="small muted pl-mode-note" id="' + id('mode-note') + '" hidden>Drag electrodes anywhere on the head: for caps with other layouts (64 channels, for example) or spots between positions, such as between O1 and PO3. ' +
             'The faint dots are the standard 10–10 positions, for reference; an electrode let go right next to one snaps to it.</p>' +
           '<div class="placer"><div class="placer-fig">' + placerSVG(k) +
             '<label class="pl-guides" id="' + id('guides-l') + '" hidden><input type="checkbox" id="' + id('guides') + '" data-cf="guides" checked> Show the standard positions</label></div>' +
@@ -2547,7 +2597,7 @@ function placeCheck(c) {
   if (!ref.length || ok * 2 >= ref.length) return null;
   // Where the studies that disagree put theirs: the positions most of them share, or all of them if each is used once.
   const top = topNames(ref.filter(s => !near(s)), 4), most = top.length ? top[0].k : 0;
-  return {ref: ref, basis: basis, ok: ok, mine: mine, others: top.filter(t => most < 2 || t.k === most).map(t => t.n), yours: uniq(mine.map(nearestFixed)).slice(0, 4)};
+  return {ref: ref, basis: basis, ok: ok, mine: mine, others: top.filter(t => most < 2 || t.k === most).map(t => t.n), yours: uniq(mine.map(nearestName)).slice(0, 4)};
 }
 function placeWarn(c) {
   const box = cfEl(c, 'place-warn');
@@ -2627,16 +2677,22 @@ function plCross(c, p) {
 function setMode(c, mode) {
   if (c.mode === mode || (mode !== 'free' && mode !== 'fixed')) return;
   if (mode === 'free') {
-    c.points = c.sites.filter(n => SITES_EXT[n]).map(n => Object.assign(siteMap(n), {label: '', auto: true}));
+    // A name with no position on the head (other than an old name such as T3, which is T7) is left out, with a note.
+    const lost = c.sites.filter(n => !posName(n));
+    c.points = uniq(c.sites.map(posName).filter(Boolean)).map(n => Object.assign(siteMap(n), {label: '', auto: true}));
+    if (lost.length) toast(andList(lost) + (lost.length > 1 ? ' have' : ' has') + ' no position on the head, so ' + (lost.length > 1 ? 'they were' : 'it was') + ' left out.');
   } else {
-    const out = [], moved = [];
+    const out = [], moved = [], refs = [];
     c.points.forEach(p => {
-      const n = nearestFixed(p), l = pointLabel(p);
+      const l = pointLabel(p);
+      if (isRefPt(p, l)) { refs.push(isRefSite(l) ? l : nearestName(p)); return; }
+      const n = nearestOf(Object.keys(SITES), p, null, l);
       if (!out.includes(n)) out.push(n);
       if (l !== n) moved.push(l + ' → ' + n);
     });
-    c.sites = out.slice(0, 30);
-    if (moved.length) toast('Moved to the nearest fixed positions: ' + moved.slice(0, 3).join('; ') + (moved.length > 3 ? ', and ' + (moved.length - 3) + ' more' : '') + '.');
+    c.sites = out.slice(0, MAX_SITES);
+    const note = montageMoves(moved, c.points.length - refs.length - out.length, refs, 'the montage');
+    if (note) toast(note);
   }
   c.mode = mode; c.sel = -1; c.hover = null;
   renderPlacer(c); plVisibility(c);
@@ -2690,7 +2746,7 @@ function addBy3d(c) {
 function togglePl(c, site) {
   if (!SITES[site]) return;
   const i = c.sites.indexOf(site);
-  if (i >= 0) c.sites.splice(i, 1); else if (c.sites.length < 30) c.sites.push(site);
+  if (i >= 0) c.sites.splice(i, 1); else if (c.sites.length < MAX_SITES) c.sites.push(site);
   renderPlacer(c);
 }
 function plNearest(c, cx, cy) {
@@ -2756,7 +2812,7 @@ function freeDrop(c, d) {
   if (CF.moved) { CF.suppressClick = true; setTimeout(() => { CF.suppressClick = false; }, 0); }
   const p = d.at;
   if (d.i >= 0) {
-    if (p && onHead(p)) { c.points[d.i].x = p.x; c.points[d.i].y = p.y; c.sel = d.i; }
+    if (p && onHead(p)) { c.points[d.i].x = p.x; c.points[d.i].y = p.y; c.sel = d.i; if (c.points[d.i].follow) c.points[d.i].auto = true; }
     else { c.points.splice(d.i, 1); c.sel = -1; toast('Electrode ' + (d.i + 1) + ' removed'); }
   } else if (p && onHead(p)) {
     if (c.points.length >= MAX_PTS) toast('A signal can have up to ' + MAX_PTS + ' electrodes.');
@@ -2792,7 +2848,7 @@ function plPointerUp() {
     if (d.from) {
       const i = c.sites.indexOf(d.from);
       if (c.sites.includes(d.target)) c.sites.splice(i, 1); else c.sites[i] = d.target;
-    } else if (!c.sites.includes(d.target) && c.sites.length < 30) c.sites.push(d.target);
+    } else if (!c.sites.includes(d.target) && c.sites.length < MAX_SITES) c.sites.push(d.target);
   } else if (d.from && (!CF.last || Math.hypot(CF.last.x, CF.last.y) > 100)) {
     c.sites = c.sites.filter(s => s !== d.from);
   }
@@ -2818,6 +2874,11 @@ function plVisibility(c) {
   const sel = cfVal(c, 'measure'), isNew = sel === '__new';
   const m = sel && !isNew ? model().mById.get(sel) : null;
   const usual = m ? sitesOf(m).filter(x => SITES[x]) : [], names = m ? elecNames(m) : [];
+  // Usual electrodes the 32 fixed positions cannot show: other named positions, and electrodes placed freely.
+  const offNamed = m ? sitesOf(m).filter(x => SITES_EXT[x] && !SITES[x]).length : 0, offPts = m ? pointsOf(m).length : 0;
+  const offCap = !offNamed && !offPts ? '' : ' ' + (usual.length ? 'Some of them' : 'They') + ' ' +
+    (offNamed ? (offPts ? 'were placed freely or are not' : 'are not') + ' in the 32-electrode montage' : 'were placed freely') +
+    ', so switch to Free placement to see ' + (usual.length ? 'all of them' : 'them') + ' on the head.';
   const usualPts = m ? sitesOf(m).filter(x => SITES_EXT[x]).map(siteMap).concat(pointsOf(m)) : [];
   const sk = isNew ? cfVal(c, 'm-signal') : m ? sigOf(m) : '';
   const bandOn = sk === 'freq' || sk === 'phase', mb = m ? bandsOf(m)[0] : null;
@@ -2829,8 +2890,9 @@ function plVisibility(c) {
   cfEl(c, 'place-intro').textContent = !sel
     ? 'Mark where the paper put the electrodes. Choose the EEG signal above to see where it is usually recorded.'
     : isNew ? 'Show where the paper records this signal' + (bandOn ? ' and the frequency range it uses' : '') + '. Optional.'
-    : names.length ? 'Dashed circles show where this signal is usually recorded (' + names.join(', ') + '). Mark the electrodes this paper used; they are saved with your link. Optional.' +
-      (c.mode === 'fixed' && !usual.length ? ' Those electrodes were placed freely, so switch to Free placement to see them on the head.' : '')
+    : names.length ? ((c.mode === 'free' ? usualPts.length : usual.length) ? 'Dashed circles show where this signal is usually recorded (' + names.join(', ') + ').' : 'This signal is usually recorded at ' + names.join(', ') + '.') +
+      ' Mark the electrodes this paper used; they are saved with your link. Optional.' +
+      (c.mode === 'fixed' ? offCap : '')
     : 'This signal has no electrodes on the site yet. If the paper gives them, mark them here; they are added to the signal when your suggestion is accepted.';
 }
 /* The signal's usual electrodes, drawn as dashed circles: fixed positions, and every position in free placement. */
@@ -3178,8 +3240,12 @@ function startEdit(entryId, measureId) {
   cfEl(c, 'band-lo').value = b0 ? b0.lo : ''; cfEl(c, 'band-hi').value = b0 ? b0.hi : ''; cfEl(c, 'band-label').value = b0 ? b0.label : '';
   c.sites = b.sites.slice(); c.hover = null;
   // A signal whose electrodes were placed freely opens in free placement, with each label kept unless it only said where the electrode sits.
-  c.mode = E.mode0 = b.points.length && !b.sites.length ? 'free' : 'fixed';
-  c.points = b.points.map(p => Object.assign({}, p, {auto: !p.label || p.label === nearSite(p)}));
+  // So does one with named electrodes outside the 32 fixed positions (PO7, for example), each placed where its name says,
+  // unless it also has a name with no position on the head, which only the fixed positions' list can keep.
+  const offCap = b.sites.some(n => !SITES[n]) && b.sites.every(n => SITES_EXT[n]);
+  c.mode = E.mode0 = (b.points.length && !b.sites.length) || offCap ? 'free' : 'fixed';
+  c.points = offCap && !b.points.length ? b.sites.filter(n => SITES_EXT[n]).map(n => Object.assign(siteMap(n), {label: '', auto: true}))
+    : b.points.map(p => Object.assign({}, p, {auto: !p.label || p.label === nearSite(p) || genLabel(p.label), follow: followsName(p)}));
   renderPlacer(c); renderBandPreview(c);
   $('#f-msg').textContent = '';
   render();
@@ -3424,6 +3490,7 @@ V.contribute = {
         const q = {x: r2(p.x + mv[0]), y: r2(p.y + mv[1])};
         if (!onHead(q)) return;
         p.x = q.x; p.y = q.y; c.sel = i;
+        if (p.follow) p.auto = true;
         renderPlacer(c); selectPt(c, i, true);
       } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
         ev.preventDefault();
@@ -3786,7 +3853,7 @@ async function acceptSub(id) {
       const sig = SIG[s.newMeasure.signal] ? s.newMeasure.signal : 'time';
       mid = 'm-' + slug(s.newMeasure.name) + '-' + rid();
       await S.db.doc('measures/' + mid).set({name: String(s.newMeasure.name), short: '', aka: [], domain: SIG[sig].label, signal: sig, spec: String(s.newMeasure.spec || ''), specRefs: [],
-        window: null, windowNote: '', bands: arr(s.bands).slice(0, 1), bandsNote: '', sites: arr(s.sites).filter(x => SITES[x]), points: arr(s.sites).length ? [] : pointsOf(s), sitesNote: String(s.sitesNote || ''), inferred: [], lateralized: false,
+        window: null, windowNote: '', bands: arr(s.bands).slice(0, 1), bandsNote: '', sites: arr(s.sites).filter(x => SITES_EXT[x]), points: arr(s.sites).length ? [] : pointsOf(s), sitesNote: String(s.sitesNote || ''), inferred: [], lateralized: false,
         caveats: [], methods: [], feasibility: {passive: null, infants: null, note: '', refs: []}, provenance: 'contributed', order: 500, addedAt: now, submissionId: id});
     }
     if (!cid && s.newConstruct && s.newConstruct.name) {
@@ -4390,7 +4457,7 @@ function generalNote(text) {
 function gdStep(n, title, body) { return '<section class="gd-step panel" data-step="' + n + '"><h2><span class="n">' + n + '</span>' + esc(title) + '</h2>' + body + '</section>'; }
 function guideHTML(m, M) {
   const es = M.byM.get(m.id) || [], cs = consFor(M, m.id), f = m.feasibility || {}, sk = sigOf(m);
-  const known = sitesOf(m).filter(x => SITES[x]), pts = pointsOf(m), miss = specMissing(m), fam = GRP[grpOf(m)];
+  const known = sitesOf(m).filter(x => SITES_EXT[x]), pts = pointsOf(m), miss = specMissing(m), fam = GRP[grpOf(m)];
   const editTop = canSuggestEdit() ? '<button class="btn sm" data-act="dr-edit" data-id="' + esc(m.id) + '"' + (es.length > 1 ? ' aria-expanded="' + String(S.drEdit === m.id) + '"' : '') + '>' + (isSbAdmin() ? 'Edit' : 'Suggest an edit') + '</button>' : '';
   const editMenu = canSuggestEdit() && S.drEdit === m.id && es.length > 1
     ? '<div class="dr-editmenu" role="group" aria-label="What to edit"><p class="small muted">Which link do you want to edit? Each one includes the electrodes on the head and notes for this guide.</p>' +
@@ -4564,10 +4631,12 @@ function runSearch(input, box) {
   const q = input.value.trim();
   if (!q) { box.hidden = true; box.innerHTML = ''; return; }
   const M = model(), R = searchKB(q);
-  const site = Object.keys(SITES).find(x => x.toLowerCase() === q.toLowerCase());
+  // An electrode name: any position on the drawing, but one outside the 32-electrode cap only when a signal uses it,
+  // so a search for an ERP such as "P1" does not offer an electrode no signal is measured at.
+  const site = Object.keys(SITES_EXT).find(x => x.toLowerCase() === q.toLowerCase());
   const siteN = site ? M.measures.filter(m => elecNames(m).includes(site)).length : 0;
   let h = '';
-  if (site) h += '<h4>Electrode</h4><button data-act="site" data-v="' + site + '"><span>Signals measured at ' + site + '</span><span class="sub">' + plural(siteN, 'signal') + '</span></button>';
+  if (site && (SITES[site] || siteN)) h += '<h4>Electrode</h4><button data-act="site" data-v="' + site + '"><span>Signals measured at ' + site + '</span><span class="sub">' + plural(siteN, 'signal') + '</span></button>';
   // A result found through its task says which task, so a search for "oddball" shows why each signal came up.
   if (R.ms.length) h += '<h4>Measurement guides</h4>' + R.ms.slice(0, 5).map(x => '<button data-act="open-measure" data-id="' + esc(x.m.id) + '"><span>' + esc(x.m.name) + '</span><span class="sub">' +
     esc(x.task ? 'Task: ' + clip(x.task, 110) : GRP[grpOf(x.m)].label + ' · ' + clip(x.m.summary || x.m.spec, 110)) + '</span></button>').join('');
@@ -4587,7 +4656,7 @@ function closeSearch() { $('#sres').hidden = true; const h = $('#hres'); if (h) 
 
 /* ---------- copy / download / toast ---------- */
 let toastT = null;
-function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, Math.max(2600, String(t).length * 50)); }
 function copyText(text, label) {
   const fallback = () => { $('#modal-text').value = text; $('#modal').hidden = false; setTimeout(() => { const ta = $('#modal-text'); ta.focus(); ta.select(); }, 20); };
   try {
@@ -4838,7 +4907,7 @@ const TRACKS = {
       {route: 'contribute', target: () => cfEl(cf0(), 'measure'), place: ['bottom', 'right', 'top'], task: 'Pick the brain signal the paper recorded',
         text: 'Not in the list? Choose “+ New signal…” at the bottom and type its name.', done: () => !!cfVal(cf0(), 'measure')},
       {route: 'contribute', target: () => cfEl(cf0(), 'sites-part'), place: SIDE, task: 'Click where the paper put the electrodes', skip: 'The paper doesn’t say',
-        text: () => (cf0() && (cf0().usual.length || cf0().usualPts.length) ? 'Dashed circles show where this signal is usually recorded. ' : '') + 'Click the head where the paper put the electrodes, and drag one to move it. ' +
+        text: () => (cf0() && (cf0().mode === 'free' ? cf0().usualPts.length : cf0().usual.length) ? 'Dashed circles show where this signal is usually recorded. ' : '') + 'Click the head where the paper put the electrodes, and drag one to move it. ' +
           'For a cap with other positions, or a spot between two, switch to Free placement.',
         done: () => !!cf0() && (cf0().sites.length > 0 || cf0().points.length > 0)},
       {route: 'contribute', target: () => cfEl(cf0(), 'claim'), place: ['bottom', 'top'], task: 'Write what the paper found',
@@ -5355,7 +5424,7 @@ function onAct(t) {
     case 'pl-usual': {
       const c = cfOf(t);
       if (!c || CF.locked) break;
-      if (c.mode === 'free') { c.points = c.usualPts.slice(0, MAX_PTS).map(p => Object.assign({}, p, {auto: !p.label || p.label === nearSite(p)})); c.sel = -1; }
+      if (c.mode === 'free') { c.points = c.usualPts.slice(0, MAX_PTS).map(p => Object.assign({}, p, {auto: !p.label || p.label === nearSite(p) || genLabel(p.label), follow: followsName(p)})); c.sel = -1; }
       else c.sites = c.usual.slice();
       renderPlacer(c);
       break;

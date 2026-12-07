@@ -83,7 +83,7 @@ function normalise(p) {
     claimType: CLAIMS.includes(p.claimType) ? p.claimType : 'attributed',
     evidence: EVIDENCE.includes(p.evidence) ? p.evidence : 'human-eeg',
     paradigm: str(p.paradigm), population: str(p.population), behaviour: str(p.behaviour), cites: str(p.cites),
-    sites: list(p.sites).map(str).filter(s => /^[A-Z][A-Za-z]{0,2}(z|\d{1,2})$/.test(s)).filter((s, i, a) => a.indexOf(s) === i).slice(0, 30),
+    sites: list(p.sites).map(str).filter(s => /^[A-Z][A-Za-z]{0,2}(z|\d{1,2})$/.test(s)).filter((s, i, a) => a.indexOf(s) === i).slice(0, 64),
     sitesNote: str(p.sitesNote).slice(0, 200),
     bands: list(p.bands).slice(0, 1).filter(b => b && isFinite(b.lo) && isFinite(b.hi) && Number(b.lo) >= 0 && Number(b.lo) < Number(b.hi) && Number(b.hi) <= 1000)
       .map(b => ({lo: Number(b.lo), hi: Number(b.hi), label: str(b.label).slice(0, 30)}))
